@@ -60,29 +60,17 @@ class IEEEAccessNumberedCanvas(canvas.Canvas):
         
         # Top banner on all pages
         if self._pageNumber == 1:
-            # IEEE Access Title Page Header
-            self.setFont('Helvetica-Bold', 14)
-            self.setFillColor(colors.HexColor('#00629B')) # IEEE Access Blue
-            self.drawString(54, page_height - 36, "IEEE Access")
-            
-            self.setFont('Helvetica-Oblique', 8)
-            self.setFillColor(colors.HexColor('#64748b'))
-            self.drawString(145, page_height - 35, "Multidisciplinary : Rapid Review : Open Access Journal")
-            
-            self.setFont('Helvetica', 7.5)
-            self.drawRightString(page_width - 54, page_height - 35, "DOI: 10.1109/ACCESS.2026.XXXXXXX")
-            
-            # Magenta accent bar
-            self.setStrokeColor(colors.HexColor('#EF426F'))
-            self.setLineWidth(2.0)
-            self.line(54, page_height - 42, page_width - 54, page_height - 42)
+            # Clean formal top rule (without "IEEE Access" text)
+            self.setStrokeColor(colors.HexColor('#00629B'))
+            self.setLineWidth(1.5)
+            self.line(54, page_height - 38, page_width - 54, page_height - 38)
         else:
-            # Running Head
+            # Running Head without journal brand prefix
             self.setFont('Helvetica', 7.5)
             self.setFillColor(colors.HexColor('#475569'))
-            running_head_text = "IEEE ACCESS: MULTI-MODAL CYBER-PHYSICAL BATTERY DIAGNOSTICS & ACTIVE REBALANCING"
+            running_head_text = "MULTI-MODAL CYBER-PHYSICAL BATTERY DIAGNOSTICS & ACTIVE REBALANCING"
             self.drawString(54, page_height - 36, running_head_text)
-            self.drawRightString(page_width - 54, page_height - 36, f"VOLUME XX, 2026 | PAGE {self._pageNumber}")
+            self.drawRightString(page_width - 54, page_height - 36, f"PAGE {self._pageNumber} OF {page_count}")
             
             self.setStrokeColor(colors.HexColor('#00629B'))
             self.setLineWidth(0.75)
@@ -91,7 +79,7 @@ class IEEEAccessNumberedCanvas(canvas.Canvas):
         # Bottom footer on all pages
         self.setFont('Helvetica', 7.5)
         self.setFillColor(colors.HexColor('#64748b'))
-        self.drawString(54, 34, "2169-3536 (c) 2026 IEEE. Personal use is permitted, but republication/redistribution requires IEEE permission.")
+        self.drawString(54, 34, "MULTI-MODAL CYBER-PHYSICAL BATTERY DIAGNOSTICS & ACTIVE REBALANCING PLATFORM")
         self.drawRightString(page_width - 54, 34, f"{self._pageNumber} of {page_count}")
         self.setStrokeColor(colors.HexColor('#e2e8f0'))
         self.setLineWidth(0.5)
@@ -805,7 +793,7 @@ def build_ieee_access_pdf(output_pdf_path: str):
 
     story.append(Spacer(1, 14))
     story.append(HRFlowable(width="100%", thickness=0.75, color=colors.HexColor('#00629B'), spaceAfter=10))
-    story.append(Paragraph("<b>IEEE ACCESS ARTICLE METRICS & REPRODUCIBILITY SUMMARY</b>", h2_style))
+    story.append(Paragraph("<b>RESEARCH ARTICLE METRICS & SCIENTIFIC REPRODUCIBILITY SUMMARY</b>", h2_style))
     story.append(Paragraph(
         "<b>Code & Benchmark Repository</b>: github.com/santhoshvellore7119-web/EV_diagonostics<br/>"
         "<b>Automated Test Suite</b>: 130/130 Passing PyTest Verification Suites across 25 Modules<br/>"
