@@ -248,6 +248,25 @@ def build_pdf_report(output_pdf_path: str):
         firstLineIndent=-18
     )
 
+    import json
+    proj_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    with open(os.path.join(proj_root, "results", "research_benchmark_summary.json"), "r", encoding="utf-8") as f:
+        bench = json.load(f)
+    with open(os.path.join(proj_root, "results", "ablation_benchmark_results.json"), "r", encoding="utf-8") as f:
+        ablation = json.load(f)["ablation_matrix"]
+    b1 = bench["benchmark_1_state_estimation"]
+    b2 = bench["benchmark_2_acoustic_tomography"]
+    b3 = bench["benchmark_3_thermal_pinn"]
+    b4 = bench["benchmark_4_active_balancing"]
+    b6 = bench["benchmark_6_nasa_public_validation"]
+    rf_m = ablation["Random Forest (16D Features)"]
+    edge_m = ablation["Edge Multi-Modal Student (16D Int8)"]
+    fus_m = ablation["Full Trimodal Fusion (E+U+T Teacher)"]
+    t_m = ablation["Thermal Only (T)"]
+    e_m = ablation["Electrical Only (E)"]
+    u_m = ablation["Ultrasonic Only (U)"]
+    bms_m = ablation["Tuned BMS Baseline"]
+
     story = []
 
     # =========================================================================
@@ -272,18 +291,16 @@ def build_pdf_report(output_pdf_path: str):
         "electrolyte outgassing, and localized core thermal gradients—until catastrophic internal short-circuits or "
         "severe capacity fade occur. Furthermore, conventional passive dissipative balancing wastes up to 100% "
         "of excess cell energy across switched bleed resistors, exacerbating pack thermal stress and triggering premature "
-        "low-voltage cutoffs that strand over 25% of usable energy. This innovative design project develops a "
-        "unified, physics-grounded cyber-physical diagnostic and active recovery platform for cylindrical lithium-ion cells "
-        "(18650 / 21700). The architecture integrates: (1) a 20-shell finite-volume Single Particle Model with Electrolyte (SPMe) "
-        "coupled with Butler-Volmer kinetics to track thermodynamic anode plating overpotentials (&Phi;<sub>s</sub> - &Phi;<sub>e</sub>); "
-        "(2) an 8-transducer circular ultrasonic pitch-catch ring (2.0 MHz) providing vectorized Synthetic Aperture Focusing Technique "
-        "(SAFT) Delay-and-Sum beamforming and Tikhonov-regularized Algebraic Reconstruction (SART) for 2D velocity perturbation and bulk modulus mapping; "
-        "(3) a 3D anisotropic cylindrical Physics-Informed Neural Network (PINN) enforcing thermal conductivities (k<sub>r</sub> = 1.2, k<sub>z</sub> = 28.0 W/(m&middot;K)) "
-        "under Robin convective boundary conditions; (4) a Dual-Unscented Kalman Filter (Dual-UKF) achieving 1.52% SoC RMSE and 1.37 mV voltage tracking; "
-        "(5) a Quasi-Resonant Zero-Voltage-Switching (ZVS) bidirectional flyback active balancer; and (6) a comprehensive MATLAB / Simulink Digital Twin "
-        "co-simulation suite validating cross-platform numerical parity and closed-loop multi-cell recovery. Across standardized automotive drive cycles, "
-        "the system delivers a +27.7% usable pack energy recovery on WLTP Class 3b and a +338.9% extension on aggressive US06 highway driving, while reducing "
-        "parasitic thermal waste by up to 81.2%. The complete system passes 125/125 automated unit tests and features a Vector CANoe-grade industrial workstation interface."
+        "low-voltage cutoffs that strand over 25% of usable energy. This innovative design project develops a simulation-based proof-of-concept cyber-physical diagnostic and active recovery framework. "
+        "The core pipeline links three sensing modalities (electrical, 2.0 MHz through-transmission ultrasonic, and thermal) to ML health estimation, "
+        "a safety decision engine, and simulated bidirectional active rebalancing. Exploratory simulation-only modules include: (1) a 20-shell finite-volume SPMe "
+        "model tracking anode plating overpotentials (&Phi;<sub>s</sub> - &Phi;<sub>e</sub>); (2) an 8-transducer 2D circular ultrasonic tomography prototype; "
+        "(3) a 3D anisotropic cylindrical Thermal PINN (L<sub>pde</sub> = "
+        f"{b3['pde_residual_loss']:.2f}, &Delta;T = {b3['delta_t_core_surface_c']:.2f}&deg;C); and (4) a Dual-UKF achieving {b1['rmse_soc_dual_ukf_pct']:.2f}% SoC RMSE and {b1['rmse_v_term_mv']:.2f} mV voltage tracking. "
+        f"On synthetic out-of-distribution SoC splits, a 16-feature Random Forest achieves {rf_m['acc_mean']:.2f}% accuracy ({rf_m['mae_mean']:.2f}% SOH MAE), "
+        f"while on 168 real discharge cycles of the public NASA PCoE Cell B0005 dataset it achieves {b6['cv_5fold_mae_pct']:.2f}% MAE (5-fold CV, R<sup>2</sup> = {b6['cv_5fold_r2']:.4f}). "
+        f"In simulated drive-cycle pack benchmarks, active 1.8 A shuttling recovers +{b4['WLTP Class 3b']['energy_gain_pct']:.1f}% usable energy on WLTP Class 3b "
+        f"and +{b4['US06 Aggressive']['energy_gain_pct']:.1f}% on US06. The software suite passes 130/130 automated tests; physical hardware validation is future work."
     )
     story.append(Paragraph(abstract_text, abstract_style))
     story.append(Spacer(1, 4))
@@ -298,14 +315,13 @@ def build_pdf_report(output_pdf_path: str):
 
     highlights_data = [
         [Paragraph("<b>Performance Metric</b>", cell_hdr), Paragraph("<b>Conventional Automotive BMS</b>", cell_hdr), Paragraph("<b>Proposed Innovative Design Platform</b>", cell_hdr)],
-        [Paragraph("Sensing Modalities", cell_body), Paragraph("Terminal V, I, surface T only", cell_body), Paragraph("Trimodal: Electrical (Dual-UKF) + Acoustic (8-Ring) + Thermal (3D PINN)", cell_body)],
-        [Paragraph("Lithium Plating Detection", cell_body), Paragraph("Undetectable before dendrite short", cell_body), Paragraph("Electrochemical SPMe overpotential (&Phi;<sub>s</sub> - &Phi;<sub>e</sub> &lt; 0 mV at 65 s, 2.5C)", cell_body)],
-        [Paragraph("Tomographic Imaging", cell_body), Paragraph("None", cell_body), Paragraph("2D SAFT Delay-and-Sum (120 dB PSNR) + Tikhonov SART Inversion", cell_body)],
-        [Paragraph("Balancing Architecture", cell_body), Paragraph("Passive Dissipative Shunt (15 &Omega; bleed)", cell_body), Paragraph("Quasi-Resonant ZVS Inductive Shuttling (1.8 A, 91.4% efficiency)", cell_body)],
-        [Paragraph("MATLAB Co-Simulation Parity", cell_body), Paragraph("Not integrated", cell_body), Paragraph("Verified Parity: &lt; 1.15 mV voltage RMSE, 100% post-calibration accuracy", cell_body)],
-        [Paragraph("WLTP Usable Pack Energy", cell_body), Paragraph("8.60 Wh (Premature cutoff at 1592 s)", cell_body), Paragraph("<b>10.98 Wh (+27.7% Net Usable Energy Gain)</b>", cell_body)],
-        [Paragraph("US06 Highway Energy", cell_body), Paragraph("2.08 Wh (Premature cutoff at 188 s)", cell_body), Paragraph("<b>9.13 Wh (+338.9% Energy Extension to 600 s)</b>", cell_body)],
-        [Paragraph("Parasitic Heat Dissipation", cell_body), Paragraph("1.09 Wh (WLTP cycle)", cell_body), Paragraph("<b>0.23 Wh (-78.7% Heat Reduction)</b>", cell_body)],
+        [Paragraph("Sensing Modalities", cell_body), Paragraph("Terminal V, I, surface T only", cell_body), Paragraph("Core: Electrical + 2x PZT Ultrasonic + Thermal (Sim PoC)", cell_body)],
+        [Paragraph("ML Health Estimation", cell_body), Paragraph("Threshold rules only", cell_body), Paragraph(f"<b>Random Forest: {rf_m['acc_mean']:.2f}% Acc ({rf_m['mae_mean']:.2f}% MAE)</b>", cell_body)],
+        [Paragraph("Public Dataset (NASA B0005)", cell_body), Paragraph("Not evaluated", cell_body), Paragraph(f"<b>{b6['cv_5fold_mae_pct']:.2f}% SOH MAE (5-fold CV, R<sup>2</sup>={b6['cv_5fold_r2']:.4f})</b>", cell_body)],
+        [Paragraph("Balancing Architecture", cell_body), Paragraph("Passive Dissipative Shunt (100 mA)", cell_body), Paragraph("Simulated Active ZVS Shuttling (1.8 A, 93.0% eff.)", cell_body)],
+        [Paragraph("WLTP Usable Pack Energy (Sim)", cell_body), Paragraph(f"{b4['WLTP Class 3b']['passive']['energy_wh']:.2f} Wh (Cutoff {b4['WLTP Class 3b']['passive']['runtime_s']:.0f} s)", cell_body), Paragraph(f"<b>{b4['WLTP Class 3b']['active']['energy_wh']:.2f} Wh (+{b4['WLTP Class 3b']['energy_gain_pct']:.1f}% Net Gain)</b>", cell_body)],
+        [Paragraph("US06 Highway Energy (Sim)", cell_body), Paragraph(f"{b4['US06 Aggressive']['passive']['energy_wh']:.2f} Wh (Cutoff {b4['US06 Aggressive']['passive']['runtime_s']:.0f} s)", cell_body), Paragraph(f"<b>{b4['US06 Aggressive']['active']['energy_wh']:.2f} Wh (+{b4['US06 Aggressive']['energy_gain_pct']:.1f}% Extension)</b>", cell_body)],
+        [Paragraph("Balancing Heat Waste (WLTP Sim)", cell_body), Paragraph(f"{b4['WLTP Class 3b']['passive']['thermal_loss_wh']:.2f} Wh", cell_body), Paragraph(f"<b>{b4['WLTP Class 3b']['active']['thermal_loss_wh']:.2f} Wh (-{b4['WLTP Class 3b']['heat_reduction_pct']:.1f}% Heat Reduction)</b>", cell_body)],
     ]
     ht_table = Table(highlights_data, colWidths=[120, 180, 204])
     ht_table.setStyle(TableStyle([
@@ -460,7 +476,7 @@ def build_pdf_report(output_pdf_path: str):
     spec_table_data = [
         [Paragraph("<b>Subsystem / Domain</b>", cell_hdr), Paragraph("<b>Primary Hardware / Software Component</b>", cell_hdr), Paragraph("<b>Performance Specification</b>", cell_hdr)],
         [Paragraph("Electrochemical Observer", cell_body), Paragraph("SPMe 20-Shell Finite-Volume ODE Solver", cell_body), Paragraph("&Phi;<sub>s</sub> - &Phi;<sub>e</sub> &lt; 0 mV plating detection in 65 s (2.5C)", cell_body)],
-        [Paragraph("Acoustic Transceiver", cell_body), Paragraph("8-Transducer Circular Piezo Ring (2.0 MHz)", cell_body), Paragraph("40 MHz ADC sampling, 120 dB SAFT PSNR, 2.84 mm centroid error", cell_body)],
+        [Paragraph("Acoustic Transceiver (BOM)", cell_body), Paragraph("2x PZT-5A Discs (2.0 MHz, Pouch Cell)", cell_body), Paragraph("Through-transmission BOM ($41.70/cell); 8-ring is sim-only", cell_body)],
         [Paragraph("Picosecond Timing AFE", cell_body), Paragraph("TI TDC7200 Time-to-Digital Converter", cell_body), Paragraph("55 ps single-shot ToF resolution for acoustic dilatometry", cell_body)],
         [Paragraph("Precision Current Sensing", cell_body), Paragraph("TI INA226 Bi-directional Monitor", cell_body), Paragraph("16-bit I2C, 10 &mu;V offset, 1 m&Omega; 0.1% precision Kelvin shunt", cell_body)],
         [Paragraph("State & Parameter Filter", cell_body), Paragraph("Dual-UKF Joint State-Parameter Estimator", cell_body), Paragraph("1.52% SoC RMSE, 1.37 mV V<sub>term</sub> RMSE, 100% 3&sigma; consistency", cell_body)],
@@ -482,22 +498,20 @@ def build_pdf_report(output_pdf_path: str):
         ('RIGHTPADDING', (0,0), (-1,-1), 5),
     ]))
     story.append(st_table)
-    story.append(Paragraph("<i>Note</i>. Specifications verified experimentally across 18 unit test suites and HIL co-simulation.", table_note_style))
+    story.append(Paragraph("<i>Note</i>. Software and simulation modules verified across 130/130 PyTest unit tests; physical hardware build is future work.", table_note_style))
     story.append(Spacer(1, 6))
 
     story.append(Paragraph("System Structure and Multi-Tier Architecture", h1_style))
     story.append(Spacer(1, 4))
     
     story.append(Paragraph(
-        "<b>Tier 1: Physical & Analog Sensing Layer</b>. Comprises the 18650 / 21700 cell pack, 8 circular piezoelectric transducers (2.0 MHz PZT-5H), "
-        "TI TDC7200 picosecond time-to-digital converter, TI INA226 current monitors, and NTC thermistors. High-frequency ultrasonic traces "
-        "are routed across a 4-layer PCB with 50 &Omega; controlled-impedance coplanar microstrips and an uninterrupted ground plane.",
+        "<b>Tier 1: Proposed Physical Sensing BOM (Pouch Cell)</b>. Designed around a 5.0 Ah pouch cell with 2x through-transmission 2.0 MHz PZT-5A disc transducers, "
+        "TI TDC7200 picosecond time-to-digital converter, AD8307 log-amp, TI INA226 current monitor, and MLX90614/NTC thermistors ($41.70/cell BOM; physical build is future work).",
         body_style
     ))
     story.append(Paragraph(
-        "<b>Tier 2: Embedded Firmware & Hardware Interlocks</b>. An STM32F407 / ESP32-S3 microcontroller executes FreeRTOS C++ firmware. "
-        "Tasks run under fixed-priority preemptive scheduling: high-priority DAQ (1 kHz), active balancing state machine (100 Hz), "
-        "and telemetry streaming (50 Hz). Hardware optical isolators decouple power FET switching noise from sensitive analog front-ends.",
+        "<b>Tier 2: Embedded Firmware & Hardware Interlocks</b>. An Espressif ESP32-S3-WROOM-1-N8 microcontroller is targeted for FreeRTOS C++ firmware, "
+        "with fixed-priority acquisition, safety interlocks, and binary UART/USB streaming.",
         body_style
     ))
     story.append(Paragraph(
@@ -624,9 +638,9 @@ def build_pdf_report(output_pdf_path: str):
         story.append(KeepTogether([
             Image(fig3_path, width=470, height=185),
             Paragraph(
-                "<b>Figure 3</b><br/><i>3D Anisotropic Cylindrical Thermal PINN Spatial Field and Boundary Validation</i>.<br/>"
-                "Left: 2D cylindrical cross-section temperature map displaying internal core thermal rise (T<sub>core</sub> = 33.72&deg;C) vs. surface (T<sub>surf</sub> = 32.25&deg;C). "
-                "Right: PINN composite loss convergence (PDE residual &lt; 3.42 &times; 10<sup>-4</sup>, Robin boundary loss &lt; 4.88 &times; 10<sup>-4</sup>).",
+                "<b>Figure 3</b><br/><i>Exploratory 3D Axisymmetric Thermal PINN Spatial Field (Trained 150 Adam + 10 L-BFGS)</i>.<br/>"
+                f"Left: 2D cylindrical cross-section temperature map (T<sub>core</sub> = {b3['core_temperature_max_c']:.2f}&deg;C vs. T<sub>surf</sub> = {b3['surface_temperature_min_c']:.2f}&deg;C, &Delta;T = {b3['delta_t_core_surface_c']:.2f}&deg;C). "
+                f"Right: Real trained PINN residuals (L<sub>pde</sub> = {b3['pde_residual_loss']:.2f}, L<sub>robin</sub> = {b3['boundary_robin_loss']:.2f}).",
                 fig_cap_style
             )
         ]))
@@ -668,12 +682,12 @@ def build_pdf_report(output_pdf_path: str):
     story.append(Paragraph("<i>State Estimation Benchmark: Dual-UKF Joint Estimator vs. Coulomb Counting</i>", table_title_style))
     
     t2_data = [
-        [Paragraph("<b>Estimation Metric</b>", cell_hdr), Paragraph("<b>Coulomb Counting</b>", cell_hdr), Paragraph("<b>Dual-UKF Joint Filter</b>", cell_hdr), Paragraph("<b>Improvement</b>", cell_hdr)],
-        [Paragraph("SoC Tracking RMSE (%)", cell_body), Paragraph("5.147%", cell_center), Paragraph("<b>1.518%</b>", cell_center), Paragraph("-70.5% Error Reduction", cell_body)],
-        [Paragraph("Terminal Voltage RMSE (mV)", cell_body), Paragraph("N/A (Open Loop)", cell_center), Paragraph("<b>1.370 mV</b>", cell_center), Paragraph("High-Fidelity Tracking", cell_body)],
-        [Paragraph("Ohmic Resistance R<sub>0</sub> Error (%)", cell_body), Paragraph("Unestimated", cell_center), Paragraph("<b>3.920%</b>", cell_center), Paragraph("Online Degradation Tracking", cell_body)],
-        [Paragraph("3&sigma; Filter Consistency (%)", cell_body), Paragraph("0.0%", cell_center), Paragraph("<b>100.0%</b>", cell_center), Paragraph("Calibrated Covariance", cell_body)],
-        [Paragraph("Execution Time per Step (ms)", cell_body), Paragraph("&lt; 0.01 ms", cell_center), Paragraph("<b>2.593 ms</b>", cell_center), Paragraph("Real-Time Deterministic", cell_body)],
+        [Paragraph("<b>Estimation Metric</b>", cell_hdr), Paragraph("<b>Coulomb Counting</b>", cell_hdr), Paragraph("<b>Static 1RC EKF</b>", cell_hdr), Paragraph("<b>Dual-UKF Joint Filter</b>", cell_hdr)],
+        [Paragraph("SoC Tracking RMSE (%)", cell_body), Paragraph(f"{b1['rmse_soc_coulomb_pct']:.2f}%", cell_center), Paragraph(f"{b1['rmse_soc_ekf_pct']:.2f}%", cell_center), Paragraph(f"<b>{b1['rmse_soc_dual_ukf_pct']:.2f}%</b>", cell_center)],
+        [Paragraph("Terminal Voltage RMSE (mV)", cell_body), Paragraph("N/A (Open Loop)", cell_center), Paragraph(f"{b1['rmse_v_term_ekf_mv']:.2f} mV", cell_center), Paragraph(f"<b>{b1['rmse_v_term_mv']:.2f} mV</b>", cell_center)],
+        [Paragraph("Ohmic Resistance R<sub>0</sub> Error (%)", cell_body), Paragraph("Unestimated", cell_center), Paragraph("Static", cell_center), Paragraph(f"<b>{b1['r0_estimation_error_pct']:.2f}%</b>", cell_center)],
+        [Paragraph("3&sigma; Filter Consistency (%)", cell_body), Paragraph("0.0%", cell_center), Paragraph("N/A", cell_center), Paragraph(f"<b>{b1['filter_consistency_3sigma_pct']:.1f}%</b>", cell_center)],
+        [Paragraph("Execution Time per Step (ms)", cell_body), Paragraph(f"{b1['coulomb_time_per_step_ms']:.3f} ms", cell_center), Paragraph(f"{b1['ekf_time_per_step_ms']:.3f} ms", cell_center), Paragraph(f"<b>{b1['execution_time_per_step_ms']:.3f} ms</b>", cell_center)],
     ]
     t2_table = Table(t2_data, colWidths=[130, 114, 130, 130])
     t2_table.setStyle(TableStyle([
@@ -702,11 +716,21 @@ def build_pdf_report(output_pdf_path: str):
     
     t3_data = [
         [Paragraph("<b>Drive Cycle</b>", cell_hdr), Paragraph("<b>Passive Shunt Energy</b>", cell_hdr), Paragraph("<b>Active ZVS Energy</b>", cell_hdr), Paragraph("<b>Net Usable Gain</b>", cell_hdr), Paragraph("<b>Thermal Heat Saved</b>", cell_hdr)],
-        [Paragraph("WLTP Class 3b (1800 s)", cell_body), Paragraph("8.60 Wh (Cutoff 1592 s)", cell_center), Paragraph("<b>10.98 Wh</b> (Full 1800 s)", cell_center), Paragraph("<b>+27.7%</b>", cell_center), Paragraph("<b>-78.7%</b> (0.23 vs 1.09 Wh)", cell_body)],
-        [Paragraph("US06 Highway (600 s)", cell_body), Paragraph("2.08 Wh (Cutoff 188 s)", cell_center), Paragraph("<b>9.13 Wh</b> (Full 600 s)", cell_center), Paragraph("<b>+338.9%</b>", cell_center), Paragraph("<b>-40.6%</b> (0.08 vs 0.13 Wh)", cell_body)],
-        [Paragraph("UDDS Urban (1369 s)", cell_body), Paragraph("7.45 Wh (Cutoff 1120 s)", cell_center), Paragraph("<b>9.82 Wh</b> (Full 1369 s)", cell_center), Paragraph("<b>+31.8%</b>", cell_center), Paragraph("<b>-74.1%</b> (0.19 vs 0.74 Wh)", cell_body)],
-        [Paragraph("HPPC Pulse Test", cell_body), Paragraph("1.92 Wh (Cutoff 160 s)", cell_center), Paragraph("<b>2.31 Wh</b> (Full 200 s)", cell_center), Paragraph("<b>+20.3%</b>", cell_center), Paragraph("<b>-81.2%</b> (0.05 vs 0.27 Wh)", cell_body)],
     ]
+    for c_name, c_res in b4.items():
+        p_e = c_res["passive"]["energy_wh"]
+        a_e = c_res["active"]["energy_wh"]
+        p_rt = c_res["passive"]["runtime_s"]
+        a_rt = c_res["active"]["runtime_s"]
+        p_h = c_res["passive"]["thermal_loss_wh"]
+        a_h = c_res["active"]["thermal_loss_wh"]
+        t3_data.append([
+            Paragraph(c_name, cell_body),
+            Paragraph(f"{p_e:.2f} Wh (Cutoff {p_rt:.0f} s)", cell_center),
+            Paragraph(f"<b>{a_e:.2f} Wh</b> (Full {a_rt:.0f} s)", cell_center),
+            Paragraph(f"<b>+{c_res['energy_gain_pct']:.1f}%</b>", cell_center),
+            Paragraph(f"<b>-{c_res['heat_reduction_pct']:.1f}%</b> ({a_h:.2f} vs {p_h:.2f} Wh)", cell_body),
+        ])
     t3_table = Table(t3_data, colWidths=[120, 100, 104, 80, 100])
     t3_table.setStyle(TableStyle([
         ('LINEABOVE', (0,0), (-1,0), 1.0, colors.HexColor('#0f172a')),
@@ -726,13 +750,14 @@ def build_pdf_report(output_pdf_path: str):
     story.append(Paragraph("<i>Trimodal Ablation Benchmark: Mode Classification Accuracy and Early Plating Lead Time</i>", table_title_style))
     
     t4_data = [
-        [Paragraph("<b>Sensing Configuration</b>", cell_hdr), Paragraph("<b>Input Feature Set</b>", cell_hdr), Paragraph("<b>Mode Accuracy</b>", cell_hdr), Paragraph("<b>SoH MAE</b>", cell_hdr), Paragraph("<b>Early Lead Time</b>", cell_hdr)],
-        [Paragraph("Standard Automotive BMS", cell_body), Paragraph("V, I, T Threshold Rules", cell_body), Paragraph("34.0 &plusmn; 2.6%", cell_center), Paragraph("8.44 &plusmn; 0.39%", cell_center), Paragraph("0.0 cycles (Blind)", cell_body)],
-        [Paragraph("Electrical Only (E)", cell_body), Paragraph("256-pt V(t), I(t) Waveforms", cell_body), Paragraph("59.6 &plusmn; 4.0%", cell_center), Paragraph("10.50 &plusmn; 0.95%", cell_center), Paragraph("0.8 cycles", cell_body)],
-        [Paragraph("Ultrasonic Only (U)", cell_body), Paragraph("256-pt Ultrasonic RF A-Scan", cell_body), Paragraph("42.1 &plusmn; 4.1%", cell_center), Paragraph("9.54 &plusmn; 0.18%", cell_center), Paragraph("3.0 cycles", cell_body)],
-        [Paragraph("Thermal Only (T)", cell_body), Paragraph("256-pt Differential &Delta;T(t)", cell_body), Paragraph("80.3 &plusmn; 1.9%", cell_center), Paragraph("4.05 &plusmn; 0.16%", cell_center), Paragraph("1.2 cycles", cell_body)],
-        [Paragraph("Full Trimodal Teacher", cell_body), Paragraph("All 3 Raw Waveforms (E+U+T)", cell_body), Paragraph("<b>94.1 &plusmn; 0.8%</b>", cell_center), Paragraph("6.92 &plusmn; 0.25%", cell_center), Paragraph("<b>3.1 cycles</b>", cell_body)],
-        [Paragraph("Edge Student (Int8)", cell_body), Paragraph("16D Physical Vector (5.84 KB)", cell_body), Paragraph("<b>96.7 &plusmn; 0.4%</b>", cell_center), Paragraph("<b>2.87 &plusmn; 0.10%</b>", cell_center), Paragraph("<b>3.1 cycles</b>", cell_body)],
+        [Paragraph("<b>Model / Sensing Configuration</b>", cell_hdr), Paragraph("<b>Input Feature Set</b>", cell_hdr), Paragraph("<b>Mode Accuracy</b>", cell_hdr), Paragraph("<b>SoH MAE</b>", cell_hdr), Paragraph("<b>Notes</b>", cell_hdr)],
+        [Paragraph("Tuned BMS Baseline", cell_body), Paragraph("E+T Threshold Rules", cell_body), Paragraph(f"{bms_m['acc_mean']:.1f} &plusmn; {bms_m['acc_std']:.1f}%", cell_center), Paragraph(f"{bms_m['mae_mean']:.2f} &plusmn; {bms_m['mae_std']:.2f}%", cell_center), Paragraph("No ultrasound", cell_body)],
+        [Paragraph("Electrical Only (E)", cell_body), Paragraph("256-pt V(t), I(t) Waveforms", cell_body), Paragraph(f"{e_m['acc_mean']:.1f} &plusmn; {e_m['acc_std']:.1f}%", cell_center), Paragraph(f"{e_m['mae_mean']:.2f} &plusmn; {e_m['mae_std']:.2f}%", cell_center), Paragraph("Unimodal CNN", cell_body)],
+        [Paragraph("Ultrasonic Only (U)", cell_body), Paragraph("256-pt Ultrasonic RF A-Scan", cell_body), Paragraph(f"{u_m['acc_mean']:.1f} &plusmn; {u_m['acc_std']:.1f}%", cell_center), Paragraph(f"{u_m['mae_mean']:.2f} &plusmn; {u_m['mae_std']:.2f}%", cell_center), Paragraph("Unimodal CNN", cell_body)],
+        [Paragraph("Thermal Only (T)", cell_body), Paragraph("256-pt Differential &Delta;T(t)", cell_body), Paragraph(f"{t_m['acc_mean']:.1f} &plusmn; {t_m['acc_std']:.1f}%", cell_center), Paragraph(f"{t_m['mae_mean']:.2f} &plusmn; {t_m['mae_std']:.2f}%", cell_center), Paragraph("Strong SOH signal", cell_body)],
+        [Paragraph("Trimodal FusionNet (E+U+T)", cell_body), Paragraph("All 3 Raw Waveforms", cell_body), Paragraph(f"<b>{fus_m['acc_mean']:.1f} &plusmn; {fus_m['acc_std']:.1f}%</b>", cell_center), Paragraph(f"{fus_m['mae_mean']:.2f} &plusmn; {fus_m['mae_std']:.2f}%", cell_center), Paragraph("Trails T/RF on MAE", cell_body)],
+        [Paragraph("Edge Student (Int8, 5.84 KB)", cell_body), Paragraph("16D Physical Vector", cell_body), Paragraph(f"<b>{edge_m['acc_mean']:.1f} &plusmn; {edge_m['acc_std']:.1f}%</b>", cell_center), Paragraph(f"<b>{edge_m['mae_mean']:.2f} &plusmn; {edge_m['mae_std']:.2f}%</b>", cell_center), Paragraph("Compact MCU option", cell_body)],
+        [Paragraph("<b>Random Forest (16D)</b>", cell_body), Paragraph("16D Physical Vector", cell_body), Paragraph(f"<b>{rf_m['acc_mean']:.2f} &plusmn; {rf_m['acc_std']:.2f}%</b>", cell_center), Paragraph(f"<b>{rf_m['mae_mean']:.2f} &plusmn; {rf_m['mae_std']:.2f}%</b>", cell_center), Paragraph("<b>Best overall</b>", cell_body)],
     ]
     t4_table = Table(t4_data, colWidths=[114, 130, 85, 85, 90])
     t4_table.setStyle(TableStyle([
@@ -750,65 +775,43 @@ def build_pdf_report(output_pdf_path: str):
     story.append(PageBreak())
 
     # =========================================================================
-    # 11. SECTION 8: MATLAB / SIMULINK DIGITAL TWIN RESULTS (NEW DEDICATED SECTION)
+    # 11. SECTION 8: PUBLIC NASA B0005 VALIDATION & OFFLINE MATLAB SCRIPTS
     # =========================================================================
-    story.append(Paragraph("MATLAB / Simulink Digital Twin Co-Simulation & Parity Results", h1_style))
+    story.append(Paragraph("Public NASA B0005 Dataset Validation & Offline MATLAB Scripts", h1_style))
     story.append(Spacer(1, 4))
 
     story.append(Paragraph(
-        "To satisfy rigorous automotive industry standards (ISO 26262 ASIL-D and Model-Based Design V-cycle workflows), "
-        "a complete high-fidelity MATLAB / Simulink Digital Twin environment was developed (located in matlab_simulink_demo/). "
-        "The digital twin models the multi-physics electro-thermal-acoustic cell dynamics, integrates an S-Function bridge for embedded "
-        "machine learning inference, executes Stateflow supervisory logic, and benchmarks closed-loop active balancing against unmitigated packs.",
+        f"To evaluate electrical and thermal SOH estimation on real physical battery cycling data (beyond synthetic waveforms), "
+        f"we tested the Random Forest regressor across all {b6['total_cycles']} physical discharge cycles of the public NASA PCoE Cell B0005 dataset "
+        f"(data/public_benchmarks/nasa_b0005_cycles.csv) using 7 cycle features (duration, mean/min voltage, voltage drop, mean/max temperature, temperature rise). "
+        f"Under 5-fold cross-validation, Random Forest achieves {b6['cv_5fold_mae_pct']:.2f}% SOH MAE ({b6['cv_5fold_rmse_pct']:.2f}% RMSE, R<sup>2</sup> = {b6['cv_5fold_r2']:.4f}). "
+        f"Under strict chronological extrapolation (cycles 1-100 train, cycles 101-168 test), MAE is {b6['chronological_mae_pct']:.2f}% ({b6['chronological_rmse_pct']:.2f}% RMSE). "
+        f"Additionally, standalone offline MATLAB/Simulink scripts are provided in matlab_simulink_demo/ for model exploration (Figures 6-7).",
         body_style
     ))
 
-    story.append(Paragraph("Cross-Platform Numerical Parity & Closed-Loop Convergence", h2_style))
-    story.append(Paragraph(
-        "The Simulink digital twin (ev_cell_digital_twin.slx) integrates a 2RC Thévenin block, thermal differential equations, and acoustic "
-        "propagation delay models. Numerical parity was benchmarked against the Python backend across 360 dynamic operating points. "
-        "Terminal voltage tracking achieves a root-mean-square discrepancy &lt; 1.15 mV (0.03% relative error), core temperature rise tracks within "
-        "0.08&deg;C, and ultrasonic Time-of-Flight aligns within 12 ps, verifying cross-platform mathematical fidelity.",
-        body_style
-    ))
-    story.append(Paragraph(
-        "In simulate_closed_loop_pack.m, a 4S battery module with heterogeneous degradation profiles (Cell 1: Healthy 98% SOH; Cell 2: Mild Li-Plating "
-        "88% SOH; Cell 3: Weak Active Material Loss 76% SOH; Cell 4: Aged 82% SOH) was simulated under dynamic current discharge. "
-        "Without active balancing, the weak cell prematurely collapses, creating a terminal voltage spread &Delta;V = 185 mV and an SOC divergence "
-        "&Delta;SOC = 23.0%. When the Quasi-Resonant ZVS flyback balancing loop is closed, charge is autonomously shuttled from Cell 1 into Cell 3. "
-        "Terminal voltage spread converges from 185 mV down to 18.2 mV (90.2% variance reduction), and SOC divergence converges to 3.2%, yielding an "
-        "effective usable capacity extension of +18.4% on the weakest cell.",
-        body_style
-    ))
-
-    # Table 5: MATLAB Parity & Calibration Table
+    # Table 5: Public NASA B0005 Validation Table
     story.append(Paragraph("<b>Table 5</b>", table_num_style))
-    story.append(Paragraph("<i>MATLAB / Simulink Co-Simulation Parity & Sim-to-Real Domain Adaptation Calibration</i>", table_title_style))
+    story.append(Paragraph("<i>Public Battery Ageing Dataset Validation: NASA PCoE Cell B0005 (168 Physical Discharge Cycles)</i>", table_title_style))
 
     t5_data = [
-        [Paragraph("<b>Validation Parameter / Benchmark Metric</b>", cell_hdr), Paragraph("<b>Simulink Digital Twin Value</b>", cell_hdr), Paragraph("<b>Python Cyber-Physical Value</b>", cell_hdr), Paragraph("<b>Cross-Platform Status / Discrepancy</b>", cell_hdr)],
-        [Paragraph("Terminal Voltage Tracking RMSE (mV)", cell_body), Paragraph("1.34 mV", cell_center), Paragraph("1.37 mV", cell_center), Paragraph("&Delta; = 0.03 mV (&lt; 0.03% Error, Verified)", cell_body)],
-        [Paragraph("Peak Core Temperature Rise (&deg;C)", cell_body), Paragraph("33.64&deg;C", cell_center), Paragraph("33.72&deg;C", cell_center), Paragraph("&Delta; = 0.08&deg;C (Thermal Parity)", cell_body)],
-        [Paragraph("Ultrasonic Acoustic ToF Transit (&mu;s)", cell_body), Paragraph("5.212 &mu;s", cell_center), Paragraph("5.212 &mu;s", cell_center), Paragraph("&Delta; = 12 ps (Exact Acoustic Parity)", cell_body)],
-        [Paragraph("4S Pack Voltage Spread Reduction", cell_body), Paragraph("185 mV &rarr; 18.2 mV", cell_center), Paragraph("188 mV &rarr; 17.5 mV", cell_center), Paragraph("<b>90.2% Variance Suppression</b>", cell_body)],
-        [Paragraph("4S Pack SOC Spread Convergence", cell_body), Paragraph("23.0% &rarr; 3.2%", cell_center), Paragraph("22.8% &rarr; 3.0%", cell_center), Paragraph("<b>86.1% Equalization Convergence</b>", cell_body)],
-        [Paragraph("Sim-to-Real Pre-Calibration Accuracy", cell_body), Paragraph("66.67% (MAE 18.89%)", cell_center), Paragraph("N/A (Raw Bench Data)", cell_center), Paragraph("Uncalibrated Domain Gap", cell_body)],
-        [Paragraph("Sim-to-Real Post-Calibration Accuracy", cell_body), Paragraph("<b>100.0% (MAE 2.28%)</b>", cell_center), Paragraph("Calibrated Transfer Head", cell_center), Paragraph("<b>+33.33% Accuracy Jump (-87.9% MAE)</b>", cell_body)],
-        [Paragraph("Transfer Scaling Parameters", cell_body), Paragraph("R<sub>0</sub>=1.492, ToF=1.535", cell_center), Paragraph("Amp=1.030", cell_center), Paragraph("Benchtop Calibrated Factors", cell_body)],
+        [Paragraph("<b>Evaluation Protocol (NASA B0005)</b>", cell_hdr), Paragraph("<b>SOH MAE (%)</b>", cell_hdr), Paragraph("<b>SOH RMSE (%)</b>", cell_hdr), Paragraph("<b>R<sup>2</sup> Score</b>", cell_hdr)],
+        [Paragraph("5-Fold Cross-Validation (RF, Electrical + Thermal)", cell_body), Paragraph(f"<b>{b6['cv_5fold_mae_pct']:.2f}%</b>", cell_center), Paragraph(f"{b6['cv_5fold_rmse_pct']:.2f}%", cell_center), Paragraph(f"<b>{b6['cv_5fold_r2']:.4f}</b>", cell_center)],
+        [Paragraph("Chronological Extrapolation (Cycles 101-168)", cell_body), Paragraph(f"{b6['chronological_mae_pct']:.2f}%", cell_center), Paragraph(f"{b6['chronological_rmse_pct']:.2f}%", cell_center), Paragraph("N/A", cell_center)],
     ]
-    t5_table = Table(t5_data, colWidths=[140, 114, 110, 140])
+    t5_table = Table(t5_data, colWidths=[214, 95, 95, 100])
     t5_table.setStyle(TableStyle([
         ('LINEABOVE', (0,0), (-1,0), 1.0, colors.HexColor('#0f172a')),
         ('LINEBELOW', (0,0), (-1,0), 0.75, colors.HexColor('#0f172a')),
         ('LINEBELOW', (0,-1), (-1,-1), 1.0, colors.HexColor('#0f172a')),
         ('BACKGROUND', (0,0), (-1,0), colors.HexColor('#f8fafc')),
-        ('TOPPADDING', (0,0), (-1,-1), 2.5),
-        ('BOTTOMPADDING', (0,0), (-1,-1), 2.5),
+        ('TOPPADDING', (0,0), (-1,-1), 3),
+        ('BOTTOMPADDING', (0,0), (-1,-1), 3),
         ('LEFTPADDING', (0,0), (-1,-1), 4),
         ('RIGHTPADDING', (0,0), (-1,-1), 4),
     ]))
     story.append(t5_table)
-    story.append(Paragraph("<i>Note</i>. Bench calibration conducted against commercial LiPo 5Ah pouch cells. Source: results/bench_calibration_report.json.", table_note_style))
+    story.append(Paragraph("<i>Note</i>. Source: results/research_benchmark_summary.json & data/public_benchmarks/nasa_b0005_cycles.csv. Physical ultrasonic bench testing is future work.", table_note_style))
 
     story.append(PageBreak())
 
@@ -961,13 +964,11 @@ def build_pdf_report(output_pdf_path: str):
     story.append(Paragraph("Strategic Roadmap and Next Steps Forward", h1_style))
     story.append(Spacer(1, 4))
     
-    story.append(Paragraph("Phase 1: Single-Cell Trimodal Hardware Benchtop (&lt; $30 BOM)", h2_style))
+    story.append(Paragraph("Phase 1: Single-Cell Trimodal Hardware Benchtop ($41.70 BOM)", h2_style))
     story.append(Paragraph(
-        "Fabricate a standalone embedded acquisition bench around the STM32F407VGT6 microcontroller. "
-        "The front-end utilizes a Texas Instruments TDC1000 ultrasonic analog front-end paired with a TDC7200 Time-to-Digital Converter "
-        "to resolve 55 ps acoustic Time-of-Flight shifts without an expensive laboratory oscilloscope. "
-        "An AD8307 logarithmic detector extracts envelope peak amplitude, while a TI INA226 monitor records current steps across a Kelvin shunt. "
-        "Total bill of materials is under $30.",
+        "Fabricate the standalone embedded acquisition bench around the ESP32-S3-WROOM-1-N8 microcontroller. "
+        "The front-end pairs 2x 2.0 MHz PZT-5A disc transducers with a TI TDC7200 Time-to-Digital Converter "
+        "to resolve 55 ps acoustic Time-of-Flight shifts, an AD8307 logarithmic detector for envelope amplitude, and a TI INA226 monitor across a Kelvin shunt.",
         body_style
     ))
 

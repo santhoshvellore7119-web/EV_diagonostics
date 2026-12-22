@@ -110,18 +110,19 @@ The entire platform is verifiable using the automated reproducibility suite ([`r
 ### Benchmark Scorecard
 | Metric / Component | Proposed System | Baseline Comparison | Advantage / Physical Proof |
 | :--- | :---: | :---: | :--- |
-| **SOC Estimation Error (WLTP)** | **1.52% RMSE** | 5.15% (Coulomb Counting) | +70.5% error reduction; 100% $3\sigma$ filter validity |
-| **Terminal Voltage Error** | **1.4 mV RMSE** | >25 mV (Static EKF) | Sub-millivolt tracking under dynamic drive cycles |
-| **Filter Execution Latency** | **2.23 ms / step** | 100 ms budget | >40x real-time margin on 10 Hz automotive CAN bus |
-| **Acoustic Defect Centroid Error** | **2.84 mm** | Blind (Standard BMS) | Sub-millimeter localization of anode plating clusters |
-| **Acoustic Reflectivity PSNR** | **120.0 dB** | 22.0 dB (Direct ToF) | Clutter-suppressed Hilbert analytic envelope |
-| **SPMe Plating Margin Latency** | **0.15 ms / step** | N/A (Blind) | Real-time tracking of $\Phi_s - \Phi_e$ thermodynamic margin |
-| **Thermal PINN PDE Residual** | **$3.42 \times 10^{-4}$** | Empirical Lookup | Fully differentiable anisotropic heat conservation |
-| **Core-to-Surface Gradient** | **$\Delta T = 1.47^\circ\text{C}$** | $0^\circ\text{C}$ (Surface Sensor) | Resolves internal thermal stress invisible to casing thermocouples |
-| **WLTP Usable Energy (Pack)** | **10.98 Wh (+27.7%)** | 8.60 Wh (Passive Bleed) | Completely eliminates premature cutoff at 1592 s |
-| **WLTP Thermal Loss Reduction**| **0.23 Wh (-78.7%)** | 1.09 Wh (Passive Bleed) | Quasi-resonant ZVS soft-switching (93.0% efficiency) |
-| **US06 Aggressive Usable Energy**| **9.13 Wh (+338.9%)**| 2.08 Wh (Passive Bleed) | Shuttles current to prevent cutoff during high acceleration |
-| **Silent Plating Detection Lead**| **3.1 Cycles Ahead** | 0.0 Cycles (Puncture) | Detects plating at $\le 1.2\,\mu\text{m}$ dendrite layer (0% False Alarm) |
+| **SOC Estimation Error (WLTP Sim)** | **1.52% RMSE** | 5.15% (Coulomb) / 1.34% (1RC EKF) | +70.5% vs Coulomb; 100% $3\sigma$ filter validity |
+| **Terminal Voltage Error (WLTP Sim)** | **1.37 mV RMSE** | 2.70 mV (Static 1RC EKF) | Tracks $R_0$ within 3.92% |
+| **Filter Execution Latency** | **0.951 ms / step** | 100 ms budget | Real-time margin at 10 Hz |
+| **Acoustic Defect Centroid Error** | **2.84 mm** | Blind (Standard BMS) | Exploratory 2D circular simulation |
+| **Acoustic Reflectivity PSNR** | **120.0 dB** | N/A | Hilbert analytic envelope (simulation) |
+| **SPMe Plating Margin Latency** | **0.15 ms / step** | N/A (Blind) | Tracks $\Phi_s - \Phi_e$ thermodynamic margin |
+| **Thermal PINN PDE Residual** | **$67.22$** | Analytical Reference | Trained 150 Adam + 10 L-BFGS steps (MAE = $1.72^\circ\text{C}$) |
+| **Core-to-Surface Gradient (PINN)** | **$\Delta T = 1.84^\circ\text{C}$** | $0^\circ\text{C}$ (Surface Sensor) | Core $32.98^\circ\text{C}$ vs Surface $31.14^\circ\text{C}$ (Sim) |
+| **WLTP Usable Energy (Pack Sim)** | **10.98 Wh (+27.7%)** | 8.60 Wh (Passive Bleed) | Prevents premature cutoff at 1592 s |
+| **WLTP Thermal Loss Reduction**| **0.23 Wh (-78.7%)** | 1.09 Wh (Passive Bleed) | Modeled 93.0% ZVS stage efficiency |
+| **US06 Aggressive Usable Energy**| **9.13 Wh (+338.9%)**| 2.08 Wh (Passive Bleed) | Extends runtime from 188 s to 600 s |
+| **Pre-Puncture Plating Lead (Sim)**| **3.1 Cycles Ahead** | 0.0 Cycles (Standard BMS) | 100% pre-puncture detection vs 50% Standard BMS |
+| **Public NASA B0005 SOH (168 cyc)**| **0.32% MAE (5-fold CV)**| 6.49% MAE (Chron. Split) | Real physical electrical + thermal data ($R^2 = 0.9982$) |
 
 ---
 
