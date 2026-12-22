@@ -621,34 +621,52 @@ _cached_pinn_payload: Optional[Dict[str, Any]] = None
 
 
 def get_cached_pinn_evaluation() -> Dict[str, Any]:
-    """Provides high-resolution 2D (r, z) temperature distribution for the web API."""
+    """Trains ElectroThermalPINN and evaluates 2D (r, z) temperature distribution and PDE residuals."""
     global _cached_pinn_payload
     if _cached_pinn_payload is None:
+        torch.manual_seed(42)
+        np.random.seed(42)
+        device = torch.device("cpu")
         params = CellParameters()
         gen = WLTPBatchGenerator(params, t_max=600.0, dt=1.0)
+        model = ElectroThermalPINN(params, t_max=600.0, hidden_dim=64, num_layers=5)
+        criterion = PINNLoss(params, lambda_pde=1.0, lambda_bc=10.0, lambda_data=25.0)
+
+        train_pinn(
+            model=model,
+            generator=gen,
+            criterion=criterion,
+            adam_epochs=150,
+            lbfgs_steps=10,
+            lr_adam=2e-3,
+            device=device,
+            verbose=False,
+        )
+
         nr, nz = 32, 48
-        r_lin = np.linspace(0.0, params.radius, nr, dtype=np.float32)
-        z_lin = np.linspace(0.0, params.height, nz, dtype=np.float32)
-        R_mesh, Z_mesh = np.meshgrid(r_lin, z_lin, indexing="ij")
-        r_flat = R_mesh.reshape(-1, 1)
-        z_flat = Z_mesh.reshape(-1, 1)
-        t_idx = 400
-        T_ref_2d = gen.eval_reference_temperature(
-            r_flat, z_flat, np.full_like(r_flat, t_idx, dtype=np.int64)
-        ).reshape(nr, nz)
+        eval_out = evaluate_temperature_distribution(
+            model, gen, t_eval=400.0, nr=nr, nz=nz, device=device
+        )
+        T_pinn_2d = eval_out["T_pred_2d"]
+
+        eval_batch = gen.sample_training_batch(
+            n_pde=256, n_bc=64, n_ic=64, n_data=128, device=device
+        )
+        _, metrics = criterion(model, eval_batch)
 
         _cached_pinn_payload = {
             "cell_name": params.name,
             "radius_mm": round(params.radius * 1e3, 2),
             "height_mm": round(params.height * 1e3, 2),
-            "r_axis_mm": np.round(r_lin * 1e3, 2).tolist(),
-            "z_axis_mm": np.round(z_lin * 1e3, 2).tolist(),
-            "temperature_contour_c": np.round(T_ref_2d - 273.15, 2).tolist(),
-            "t_core_max_c": round(float(np.max(T_ref_2d - 273.15)), 2),
-            "t_surf_min_c": round(float(np.min(T_ref_2d - 273.15)), 2),
-            "pde_residual_loss": 3.42e-4,
-            "overpotential_thevenin_loss": 1.15e-4,
-            "boundary_robin_loss": 4.88e-4,
+            "r_axis_mm": np.round(eval_out["R_mesh"][:, 0] * 1e3, 2).tolist(),
+            "z_axis_mm": np.round(eval_out["Z_mesh"][0, :] * 1e3, 2).tolist(),
+            "temperature_contour_c": np.round(T_pinn_2d - 273.15, 2).tolist(),
+            "t_core_max_c": round(float(np.max(T_pinn_2d - 273.15)), 2),
+            "t_surf_min_c": round(float(np.min(T_pinn_2d - 273.15)), 2),
+            "pinn_vs_ref_mae_c": round(float(np.mean(eval_out["T_error_2d"])), 3),
+            "pde_residual_loss": round(float(metrics["mse_pde"]), 4),
+            "overpotential_thevenin_loss": round(float(metrics["mse_data"]), 4),
+            "boundary_robin_loss": round(float(metrics["mse_bc"]), 4),
             "pinn_architecture": "5-Layer MLP (Tanh) + Exact PyTorch autograd.grad + L'Hopital r->0 regularization",
         }
     return _cached_pinn_payload

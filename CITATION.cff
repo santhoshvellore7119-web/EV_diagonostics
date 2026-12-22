@@ -1,34 +1,19 @@
 cff-version: 1.2.0
-message: "If you use this software or benchmark suite in your research, please cite it as below."
-title: "EV Diagnostics and Quasi-Resonant Active Rebalancing Systems: A Cyber-Physical Platform for Second-Life Lithium-Ion Packs"
+message: "If you use this simulation proof-of-concept or benchmark suite in your work, please cite it as below."
+title: "EV Diagnostics and Active Cell-Rebalancing: Simulation-Based Proof of Concept for Second-Life Battery Packs"
 version: 1.0.0
-date-released: 2026-10-28
+date-released: 2026-12-22
 license: MIT
 repository-code: "https://github.com/santhoshvellore7119-web/EV_diagonostics"
 url: "https://github.com/santhoshvellore7119-web/EV_diagonostics"
 authors:
   - family-names: "Vellore"
     given-names: "Santhosh"
-    affiliation: "Department of Electrical and Computer Engineering, Vellore Institute of Technology"
+    affiliation: "Department of Electrical and Computer Engineering"
 keywords:
   - "battery management systems"
   - "lithium-ion batteries"
-  - "ultrasonic tomography"
-  - "physics-informed neural networks"
-  - "single particle model"
-  - "dual unscented kalman filter"
+  - "ultrasonic sensing"
   - "active cell rebalancing"
-  - "quasi-resonant flyback"
-  - "zero-voltage switching"
-  - "lithium plating detection"
+  - "proof of concept"
   - "second-life energy storage"
-preferred-citation:
-  type: article
-  authors:
-    - family-names: "Vellore"
-      given-names: "Santhosh"
-  journal: "IEEE Transactions on Transportation Electrification"
-  title: "Multi-Modal Physics-Informed Ultrasonic Tomography and Quasi-Resonant Active Balancing for Second-Life EV Battery Packs"
-  year: 2026
-  pages: "1-14"
-  status: "under-review"

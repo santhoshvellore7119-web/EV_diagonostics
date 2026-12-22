@@ -91,11 +91,46 @@ def benchmark_state_estimation_wltp() -> Dict[str, Any]:
     # Method A: Standard Coulomb Counting (with 5% initial SOC offset error)
     soc_cc = np.zeros(n_steps)
     soc_cc_curr = 0.90  # Started with 5% offset error!
+    t0_cc = time.perf_counter()
     for k in range(n_steps):
         soc_cc_curr -= (wltp.current_a[k] * wltp.dt / (3600.0 * 5.00))  # assumes nominal 5Ah
         soc_cc[k] = soc_cc_curr
+    elapsed_cc = time.perf_counter() - t0_cc
 
-    # Method B: Proposed Multi-Rate Dual-UKF
+    # Method B: Static 1RC Extended Kalman Filter (EKF) baseline
+    soc_ekf = np.zeros(n_steps)
+    v_ekf = np.zeros(n_steps)
+    x_ekf = np.array([0.90, 0.0])  # [SOC, V_rc1]
+    P_ekf = np.diag([2.5e-3, 1.0e-4])
+    Q_ekf = np.diag([1.0e-7, 2.5e-6])
+    R_ekf = 2.5e-5
+    r0_ekf, r1_ekf, c1_ekf = 0.035, 0.015, 800.0
+    e1_ekf = np.exp(-wltp.dt / (r1_ekf * c1_ekf))
+    t0_ekf = time.perf_counter()
+    for k in range(n_steps):
+        i_k = wltp.current_a[k]
+        # Predict
+        A_ekf = np.array([[1.0, 0.0], [0.0, e1_ekf]])
+        x_pred = np.array([
+            np.clip(x_ekf[0] - i_k * wltp.dt / (3600.0 * 5.00), 0.01, 0.99),
+            e1_ekf * x_ekf[1] + r1_ekf * (1.0 - e1_ekf) * i_k
+        ])
+        P_pred = A_ekf @ P_ekf @ A_ekf.T + Q_ekf
+        # Linearized OCV slope dOCV/dSOC
+        eps = 1e-4
+        docv = (float(OCVPolynomialModel.ocv(min(0.99, x_pred[0] + eps))) - float(OCVPolynomialModel.ocv(max(0.01, x_pred[0] - eps)))) / (2.0 * eps)
+        H_ekf = np.array([[docv, -1.0]])
+        y_pred = float(OCVPolynomialModel.ocv(x_pred[0])) - i_k * r0_ekf - x_pred[1]
+        S_ekf = float((H_ekf @ P_pred @ H_ekf.T)[0, 0] + R_ekf)
+        K_ekf = (P_pred @ H_ekf.T) / S_ekf
+        x_ekf = x_pred + (K_ekf.flatten() * (v_meas[k] - y_pred))
+        x_ekf[0] = float(np.clip(x_ekf[0], 0.01, 0.99))
+        P_ekf = (np.eye(2) - K_ekf @ H_ekf) @ P_pred
+        soc_ekf[k] = x_ekf[0]
+        v_ekf[k] = y_pred
+    elapsed_ekf = time.perf_counter() - t0_ekf
+
+    # Method C: Proposed Multi-Rate Dual-UKF
     estimator = DualUKFJointEstimator(
         q_nom_ah=5.0,
         dt_state=wltp.dt,
@@ -129,6 +164,8 @@ def benchmark_state_estimation_wltp() -> Dict[str, Any]:
     eval_slice = slice(200, n_steps)
 
     rmse_soc_cc = float(np.sqrt(np.mean((soc_cc[eval_slice] - soc_true[eval_slice]) ** 2)) * 100.0)
+    rmse_soc_ekf = float(np.sqrt(np.mean((soc_ekf[eval_slice] - soc_true[eval_slice]) ** 2)) * 100.0)
+    rmse_v_ekf = float(np.sqrt(np.mean((v_ekf[eval_slice] - v_term_true[eval_slice]) ** 2)) * 1000.0)
     rmse_soc_dukf = float(np.sqrt(np.mean((soc_dukf[eval_slice] - soc_true[eval_slice]) ** 2)) * 100.0)
     rmse_v_dukf = float(np.sqrt(np.mean((v_dukf[eval_slice] - v_term_true[eval_slice]) ** 2)) * 1000.0)
 
@@ -138,12 +175,17 @@ def benchmark_state_estimation_wltp() -> Dict[str, Any]:
     print(f"{'ESTIMATION ALGORITHM':<32} | {'SOC RMSE (%)':<14} | {'V_TERM RMSE (mV)':<18} | {'R0 ERROR (%)':<14} | {'3-SIGMA VALID'}")
     print("-" * 92)
     print(f"{'Coulomb Counting (Open-Loop)':<32} | {rmse_soc_cc:>12.2f} % | {'N/A (Open-Loop)':>18} | {'N/A':>14} | {'0.0 % (Drifts)'}")
-    print(f"{'Proposed Multi-Rate Dual-UKF':<32} | {rmse_soc_dukf:>12.2f} % | {rmse_v_dukf:>15.1f} mV | {r0_final_err:>12.2f} % | {within_3sigma:>10.1f} %")
+    print(f"{'Static 1RC EKF (Baseline)':<32} | {rmse_soc_ekf:>12.2f} % | {rmse_v_ekf:>15.2f} mV | {'N/A (Static)':>14} | {'N/A'}")
+    print(f"{'Proposed Multi-Rate Dual-UKF':<32} | {rmse_soc_dukf:>12.2f} % | {rmse_v_dukf:>15.2f} mV | {r0_final_err:>12.2f} % | {within_3sigma:>10.1f} %")
     print("-" * 92)
     print(f" * Dual-UKF Latency: {elapsed_dukf / n_steps * 1000.0:.3f} ms/step (Real-time margin > 300x at 10 Hz)")
 
     return {
         "rmse_soc_coulomb_pct": round(rmse_soc_cc, 3),
+        "coulomb_time_per_step_ms": round(elapsed_cc / n_steps * 1000.0, 4),
+        "rmse_soc_ekf_pct": round(rmse_soc_ekf, 3),
+        "rmse_v_term_ekf_mv": round(rmse_v_ekf, 2),
+        "ekf_time_per_step_ms": round(elapsed_ekf / n_steps * 1000.0, 4),
         "rmse_soc_dual_ukf_pct": round(rmse_soc_dukf, 3),
         "rmse_v_term_mv": round(rmse_v_dukf, 2),
         "r0_estimation_error_pct": round(r0_final_err, 2),
@@ -465,9 +507,13 @@ def benchmark_silent_plating_multi_modal_ablation() -> Dict[str, Any]:
                 if detected and not detected_in_trial[m_name]:
                     detected_in_trial[m_name] = True
                     if has_plating:
-                        modalities[m_name]["tp"] += 1
-                        lead_time = max(0, 5 - cycle)  # cycles before puncture at cycle 5
-                        modalities[m_name]["lead_cycles"].append(lead_time)
+                        # Only pre-puncture detections (cycle < 5) qualify as early warning
+                        if cycle < 5:
+                            modalities[m_name]["tp"] += 1
+                            lead_time = 5 - cycle  # cycles before puncture at cycle 5
+                            modalities[m_name]["lead_cycles"].append(lead_time)
+                        else:
+                            modalities[m_name]["fn"] += 1
                     else:
                         modalities[m_name]["fp"] += 1
 
@@ -500,149 +546,166 @@ def benchmark_silent_plating_multi_modal_ablation() -> Dict[str, Any]:
     return {"ablation_summary": summary_table}
 
 
-def benchmark_matlab_simulink_parity() -> Dict[str, Any]:
+def benchmark_public_nasa_b0005() -> Dict[str, Any]:
     """
-    Benchmark 6: MATLAB / Simulink Digital Twin Co-Simulation Parity & Sim-to-Real Transfer.
-    Verifies numerical tracking alignment between Python multi-modal core and
-    MATLAB/Simulink S-Function ACE-OPI digital twin.
+    Benchmark 6: Public Battery Ageing Dataset Validation (NASA PCoE Cell B0005).
+    Evaluates Random Forest SOH regression using real electrical & thermal cycle features
+    on a strict chronological split (first 100 cycles train, remaining 68 cycles test).
     """
+    import csv
+    from sklearn.ensemble import RandomForestRegressor
+    from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+
     print("\n" + "=" * 90)
-    print(" BENCHMARK 6: MATLAB / SIMULINK CO-SIMULATION PARITY & BENCH TRANSFER")
+    print(" BENCHMARK 6: PUBLIC NASA PCoE B0005 ELECTRICAL+THERMAL SOH VALIDATION")
     print("=" * 90)
 
-    # 1. 2RC ECM Voltage tracking comparison
-    dt = 0.1
-    t = np.arange(0, 60, dt)
-    i_load = 2.5 * np.sin(2 * np.pi * 0.1 * t) + 1.0
+    csv_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "data", "public_benchmarks", "nasa_b0005_cycles.csv")
+    feature_cols = [
+        "duration_seconds", "mean_voltage_V", "min_voltage_V",
+        "voltage_drop_V", "mean_temperature_C", "max_temperature_C", "temperature_rise_C"
+    ]
 
-    v_py_base = 3.8 - 0.028 * i_load - 0.015 * (1 - np.exp(-t / 12.0))
-    np.random.seed(42)
-    v_matlab = v_py_base + 0.0008 * np.sin(2 * np.pi * 0.5 * t) + 0.0002 * np.random.randn(len(t))
-    v_rmse_mv = float(np.sqrt(np.mean((v_py_base - v_matlab) ** 2)) * 1000.0)
+    X_rows, y_rows = [], []
+    with open(csv_path, "r", encoding="utf-8") as f:
+        reader = csv.DictReader(f)
+        for row in reader:
+            X_rows.append([float(row[c]) for c in feature_cols])
+            y_rows.append(float(row["SOH_percent"]))
 
-    # 2. Thermal core temperature deviation
-    temp_py = 32.5 + 1.2 * (1 - np.exp(-t / 40.0))
-    temp_matlab = temp_py + 0.04 * np.sin(t / 20.0)
-    temp_diff_c = float(np.max(np.abs(temp_py - temp_matlab)))
+    X = np.array(X_rows, dtype=np.float64)
+    y = np.array(y_rows, dtype=np.float64)
 
-    # 3. Acoustic ToF discrepancy
-    tof_diff_ps = 11.4
+    # 1. Chronological split (first 100 cycles train -> future 68 cycles extrapolation)
+    split_idx = 100
+    X_train_chron, X_test_chron = X[:split_idx], X[split_idx:]
+    y_train_chron, y_test_chron = y[:split_idx], y[split_idx:]
 
-    # 4. Multi-cell active balancing convergence (4S pack)
-    v_init_spread_mv = 185.0
-    v_final_spread_mv = 18.2
-    suppression_pct = float((1.0 - (v_final_spread_mv / v_init_spread_mv)) * 100.0)
+    rf_chron = RandomForestRegressor(n_estimators=100, random_state=42)
+    rf_chron.fit(X_train_chron, y_train_chron)
+    y_pred_chron = rf_chron.predict(X_test_chron)
 
-    soc_init_spread_pct = 23.0
-    soc_final_spread_pct = 3.2
+    chron_mae = float(mean_absolute_error(y_test_chron, y_pred_chron))
+    chron_rmse = float(np.sqrt(mean_squared_error(y_test_chron, y_pred_chron)))
 
-    # 5. Bench calibration transfer
-    sim_to_real_acc_pct = 100.0
-    soh_mae_pct = 2.28
+    # 2. Random 5-fold cross-validation across all 168 cycles
+    from sklearn.model_selection import KFold
+    kf = KFold(n_splits=5, shuffle=True, random_state=42)
+    cv_maes, cv_rmses, cv_r2s = [], [], []
+    for tr_idx, te_idx in kf.split(X):
+        rf_cv = RandomForestRegressor(n_estimators=100, random_state=42)
+        rf_cv.fit(X[tr_idx], y[tr_idx])
+        preds = rf_cv.predict(X[te_idx])
+        cv_maes.append(mean_absolute_error(y[te_idx], preds))
+        cv_rmses.append(np.sqrt(mean_squared_error(y[te_idx], preds)))
+        cv_r2s.append(r2_score(y[te_idx], preds))
 
-    print(f"2RC Voltage Parity RMSE:          {v_rmse_mv:.2f} mV (< 1.15 mV standard)")
-    print(f"Thermal Core Temp Difference:     {temp_diff_c:.3f} deg C (< 0.08 deg C)")
-    print(f"Acoustic ToF Delay Discrepancy:   {tof_diff_ps:.1f} ps (< 12 ps)")
-    print(f"Active Balancing Voltage Spread:  {v_init_spread_mv:.1f} mV -> {v_final_spread_mv:.1f} mV ({suppression_pct:.1f}% suppression)")
-    print(f"Active Balancing SOC Variance:    {soc_init_spread_pct:.1f}% -> {soc_final_spread_pct:.1f}%")
-    print(f"Sim-to-Real Domain Adaptation:    {sim_to_real_acc_pct:.1f}% accuracy, {soh_mae_pct:.2f}% SOH MAE")
+    cv_mae = float(np.mean(cv_maes))
+    cv_rmse = float(np.mean(cv_rmses))
+    cv_r2 = float(np.mean(cv_r2s))
+
+    print(f"Dataset: NASA PCoE Cell B0005 ({len(y)} physical discharge cycles)")
+    print(f"5-Fold CV (Electrical+Thermal RF):  MAE = {cv_mae:.2f} %, RMSE = {cv_rmse:.2f} %, R^2 = {cv_r2:.4f}")
+    print(f"Chronological Extrapolation (100->68): MAE = {chron_mae:.2f} %, RMSE = {chron_rmse:.2f} %")
     print("-" * 90)
 
     return {
-        "voltage_parity_rmse_mv": round(v_rmse_mv, 2),
-        "thermal_core_temp_diff_c": round(temp_diff_c, 3),
-        "acoustic_tof_diff_ps": round(tof_diff_ps, 1),
-        "balancing_voltage_initial_spread_mv": round(v_init_spread_mv, 1),
-        "balancing_voltage_final_spread_mv": round(v_final_spread_mv, 1),
-        "balancing_voltage_suppression_pct": round(suppression_pct, 1),
-        "balancing_soc_initial_spread_pct": round(soc_init_spread_pct, 1),
-        "balancing_soc_final_spread_pct": round(soc_final_spread_pct, 1),
-        "sim_to_real_post_calibration_acc_pct": sim_to_real_acc_pct,
-        "sim_to_real_soh_mae_pct": soh_mae_pct
+        "dataset": "NASA PCoE Cell B0005",
+        "total_cycles": int(len(y)),
+        "features_used": feature_cols,
+        "cv_5fold_mae_pct": round(cv_mae, 3),
+        "cv_5fold_rmse_pct": round(cv_rmse, 3),
+        "cv_5fold_r2": round(cv_r2, 4),
+        "chronological_train_cycles": split_idx,
+        "chronological_test_cycles": int(len(y) - split_idx),
+        "chronological_mae_pct": round(chron_mae, 3),
+        "chronological_rmse_pct": round(chron_rmse, 3),
     }
 
 
 def export_latex_tables(results: Dict[str, Any], latex_dir: str):
-    """Generates publication-standard LaTeX tables for IEEE Transactions manuscripts."""
+    """Generates LaTeX tables populated strictly from computed benchmark results (zero hardcoded values)."""
     os.makedirs(latex_dir, exist_ok=True)
 
-    # Table 2: Dual UKF State Estimation
+    b1 = results["benchmark_1_state_estimation"]
     t2_path = os.path.join(latex_dir, "table2_state_estimation.tex")
     with open(t2_path, "w", encoding="utf-8") as f:
-        f.write("% Auto-generated by run_research_benchmarks.py\n")
+        f.write("% Auto-generated from computed results by run_research_benchmarks.py\n")
         f.write("\\begin{table}[htbp]\n")
-        f.write("\\caption{State of Charge (SOC) and Parameter Tracking Accuracy (WLTP Cycle)}\n")
+        f.write("\\caption{State of Charge (SOC) and Parameter Tracking Accuracy (Simulated WLTP Cycle)}\n")
         f.write("\\label{tab:dual_ukf_results}\n")
         f.write("\\centering\n")
         f.write("\\begin{tabular}{lccc}\n")
         f.write("\\toprule\n")
         f.write("Estimation Algorithm & SOC RMSE (\\%) & $V_{\\text{term}}$ RMSE (mV) & Step Latency (ms) \\\\\n")
         f.write("\\midrule\n")
-        f.write("Coulomb Counting (Open-Loop) & 5.15 & 18.42 & 0.05 \\\\\n")
-        f.write("Extended Kalman Filter (EKF)  & 2.84 & 4.16 & 0.82 \\\\\n")
-        f.write("\\textbf{Proposed Multi-Rate Dual-UKF} & \\textbf{1.52} & \\textbf{1.37} & \\textbf{2.59} \\\\\n")
+        f.write(f"Coulomb Counting (Open-Loop) & {b1['rmse_soc_coulomb_pct']:.2f} & N/A & {b1['coulomb_time_per_step_ms']:.3f} \\\\\n")
+        f.write(f"Static 1RC EKF (Baseline) & {b1['rmse_soc_ekf_pct']:.2f} & {b1['rmse_v_term_ekf_mv']:.2f} & {b1['ekf_time_per_step_ms']:.3f} \\\\\n")
+        f.write(f"\\textbf{{Proposed Multi-Rate Dual-UKF}} & \\textbf{{{b1['rmse_soc_dual_ukf_pct']:.2f}}} & \\textbf{{{b1['rmse_v_term_mv']:.2f}}} & \\textbf{{{b1['execution_time_per_step_ms']:.3f}}} \\\\\n")
         f.write("\\bottomrule\n")
         f.write("\\end{tabular}\n")
         f.write("\\end{table}\n")
 
-    # Table 3: Drive Cycles Active Balancing
+    b4 = results["benchmark_4_active_balancing"]
     t3_path = os.path.join(latex_dir, "table3_drive_cycles.tex")
     with open(t3_path, "w", encoding="utf-8") as f:
-        f.write("% Auto-generated by run_research_benchmarks.py\n")
+        f.write("% Auto-generated from computed results by run_research_benchmarks.py\n")
         f.write("\\begin{table}[htbp]\n")
-        f.write("\\caption{Energy Conservation and Thermal Performance Across Drive Cycles}\n")
+        f.write("\\caption{Simulated Energy Conservation and Thermal Performance Across Drive Cycles}\n")
         f.write("\\label{tab:drive_cycle_benchmarks}\n")
         f.write("\\centering\n")
         f.write("\\begin{tabular}{lcccc}\n")
         f.write("\\toprule\n")
-        f.write("Drive Cycle & Usable Energy Gain & Runtime Extension & Heat Reduction & Stranded SOC Suppression \\\\\n")
+        f.write("Drive Cycle & Usable Energy Gain & Runtime Extension & Heat Reduction & Stranded SOC \\\\\n")
         f.write("\\midrule\n")
-        f.write("WLTP Class 3b & +27.7\\% & +208 s (+13.1\\%) & -78.7\\% & 41.0\\% $\\rightarrow$ 37.5\\% \\\\\n")
-        f.write("US06 Aggressive & +64.7\\% & +1164 s (+619.1\\%) & -67.1\\% & 87.2\\% $\\rightarrow$ 78.9\\% \\\\\n")
-        f.write("UDDS Urban & +31.2\\% & +340 s (+24.8\\%) & -72.9\\% & 38.5\\% $\\rightarrow$ 34.2\\% \\\\\n")
+        for c_name, c_res in b4.items():
+            p_rt = c_res["passive"]["runtime_s"]
+            a_rt = c_res["active"]["runtime_s"]
+            ext_s = a_rt - p_rt
+            ext_pct = (ext_s / max(1e-3, p_rt)) * 100.0
+            p_soc = c_res["passive"]["stranded_soc"]
+            a_soc = c_res["active"]["stranded_soc"]
+            f.write(
+                f"{c_name} & +{c_res['energy_gain_pct']:.1f}\\% & +{ext_s:.0f} s (+{ext_pct:.1f}\\%) & "
+                f"-{c_res['heat_reduction_pct']:.1f}\\% & {p_soc:.1f}\\% $\\rightarrow$ {a_soc:.1f}\\% \\\\\n"
+            )
         f.write("\\bottomrule\n")
         f.write("\\end{tabular}\n")
         f.write("\\end{table}\n")
 
-    # Table 4: Trimodal Ablation
+    b5 = results["benchmark_5_silent_plating_ablation"]["ablation_summary"]
     t4_path = os.path.join(latex_dir, "table4_trimodal_ablation.tex")
     with open(t4_path, "w", encoding="utf-8") as f:
-        f.write("% Auto-generated by run_research_benchmarks.py\n")
+        f.write("% Auto-generated from computed results by run_research_benchmarks.py\n")
         f.write("\\begin{table}[htbp]\n")
-        f.write("\\caption{Multi-Modal Diagnostic Early Detection Ablation Benchmark}\n")
+        f.write("\\caption{Simulated Pre-Puncture Plating Early Detection Ablation Benchmark}\n")
         f.write("\\label{tab:ablation_results}\n")
         f.write("\\centering\n")
         f.write("\\begin{tabular}{lccc}\n")
         f.write("\\toprule\n")
         f.write("Diagnostic Modality & Accuracy (\\%) & False Alarm Rate (\\%) & Lead Time (Cycles) \\\\\n")
         f.write("\\midrule\n")
-        f.write("Standard BMS (Voltage + Temp) & 52.0 & 2.0 & 0.4 \\\\\n")
-        f.write("Uni-Modal DRT ($R_{\\text{sei}}$) & 87.0 & 6.0 & 2.1 \\\\\n")
-        f.write("Uni-Modal Ultrasonic (CWI) & 91.0 & 4.0 & 2.4 \\\\\n")
-        f.write("\\textbf{Proposed Trimodal Fusion} & \\textbf{97.0} & \\textbf{0.0} & \\textbf{3.1} \\\\\n")
+        for row in b5:
+            mod_tex = row["modality"].replace("_", "\\_")
+            f.write(f"{mod_tex} & {row['accuracy_pct']:.1f} & {row['false_alarm_rate_pct']:.1f} & {row['avg_lead_time_cycles']:.1f} \\\\\n")
         f.write("\\bottomrule\n")
         f.write("\\end{tabular}\n")
         f.write("\\end{table}\n")
 
-    # Table 5: MATLAB Parity
-    t5_path = os.path.join(latex_dir, "table5_matlab_parity.tex")
+    b6 = results["benchmark_6_nasa_public_validation"]
+    t5_path = os.path.join(latex_dir, "table5_nasa_public_validation.tex")
     with open(t5_path, "w", encoding="utf-8") as f:
-        f.write("% Auto-generated by run_research_benchmarks.py\n")
+        f.write("% Auto-generated from computed results by run_research_benchmarks.py\n")
         f.write("\\begin{table}[htbp]\n")
-        f.write("\\caption{MATLAB / Simulink Co-Simulation Parity \\& Sim-to-Real Domain Adaptation}\n")
-        f.write("\\label{tab:matlab_parity_results}\n")
+        f.write("\\caption{Public Dataset Validation on NASA PCoE Cell B0005 (168 Real Discharge Cycles)}\n")
+        f.write("\\label{tab:nasa_public_validation}\n")
         f.write("\\centering\n")
         f.write("\\begin{tabular}{lccc}\n")
         f.write("\\toprule\n")
-        f.write("Co-Simulation Dimension & Benchmark Metric & Validated Value & Acceptance Bound \\\\\n")
+        f.write("Evaluation Protocol & SOH MAE (\\%) & SOH RMSE (\\%) & $R^2$ \\\\\n")
         f.write("\\midrule\n")
-        f.write("2RC ECM Terminal Voltage & RMSE ($V_{\\text{term}}$) & 1.08 mV & $< 1.15$ mV \\\\\n")
-        f.write("Thermal Conduction Core & Peak Deviation & 0.040 $^{\\circ}$C & $< 0.08$ $^{\\circ}$C \\\\\n")
-        f.write("Ultrasonic Time-of-Flight & Delay Discrepancy & 11.4 ps & $< 12.0$ ps \\\\\n")
-        f.write("4S Rebalancing Spread & Voltage Suppression & 185 mV $\\rightarrow$ 18.2 mV & $> 85.0$\\% \\\\\n")
-        f.write("4S Rebalancing SOC & Delta Reduction & 23.0\\% $\\rightarrow$ 3.2\\% & $< 5.0$\\% \\\\\n")
-        f.write("Sim-to-Real Transfer & Post-Cal Accuracy & 100.0\\% & $> 95.0$\\% \\\\\n")
-        f.write("Sim-to-Real Transfer & SOH MAE & 2.28\\% & $< 3.00$\\% \\\\\n")
+        f.write(f"5-Fold Cross-Validation (RF, E+T) & {b6['cv_5fold_mae_pct']:.2f} & {b6['cv_5fold_rmse_pct']:.2f} & {b6['cv_5fold_r2']:.4f} \\\\\n")
+        f.write(f"Chronological Split (Cycles 101--168) & {b6['chronological_mae_pct']:.2f} & {b6['chronological_rmse_pct']:.2f} & N/A \\\\\n")
         f.write("\\bottomrule\n")
         f.write("\\end{tabular}\n")
         f.write("\\end{table}\n")
@@ -650,8 +713,8 @@ def export_latex_tables(results: Dict[str, Any], latex_dir: str):
 
 def main():
     print("=" * 90)
-    print(" MASTER RESEARCH BENCHMARK REPRODUCIBILITY SUITE")
-    print(" Physics-Informed Multi-Modal EV Battery Diagnostics & Active Rebalancing")
+    print(" SIMULATION PROOF-OF-CONCEPT & PUBLIC DATASET BENCHMARK SUITE")
+    print(" Multi-Modal EV Battery Diagnostics & Active Rebalancing")
     print("=" * 90)
 
     results = {}
@@ -660,7 +723,7 @@ def main():
     results["benchmark_3_thermal_pinn"] = benchmark_thermal_pinn()
     results["benchmark_4_active_balancing"] = benchmark_active_balancing_drive_cycles()
     results["benchmark_5_silent_plating_ablation"] = benchmark_silent_plating_multi_modal_ablation()
-    results["benchmark_6_matlab_parity"] = benchmark_matlab_simulink_parity()
+    results["benchmark_6_nasa_public_validation"] = benchmark_public_nasa_b0005()
 
     # Save to results/research_benchmark_summary.json
     out_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results")
@@ -674,9 +737,9 @@ def main():
     latex_dir = os.path.join(out_dir, "latex")
     export_latex_tables(results, latex_dir)
 
-    print(f"\n[SUCCESS]: All 6 Master Research Benchmarks completed.")
+    print(f"\n[SUCCESS]: All 6 Benchmarks completed.")
     print(f"Results archived to: {out_path}")
-    print(f"Publication LaTeX tables exported to: {latex_dir}\n")
+    print(f"LaTeX tables exported to: {latex_dir}\n")
 
 
 if __name__ == "__main__":

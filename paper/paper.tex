@@ -24,10 +24,9 @@
     T\kern-.1667em\lower.7ex\hbox{E}\kern-.125emX}}
 
 \begin{document}
-\history{Date of publication October 28, 2026, date of current version November 3, 2026.}
-\doi{10.1109/ACCESS.2026.DOIXXXXXXX}
+\history{Simulation-Based Proof-of-Concept Technical Report, December 2026.}
 
-\title{Multi-Modal Physics-Informed Cyber-Physical Diagnostics and Quasi-Resonant Active Rebalancing for Second-Life EV Battery Packs}
+\title{Low-Cost Multi-Modal Battery Diagnostics and Active Cell-Rebalancing: A Simulation-Based Proof of Concept for Second-Life EV Packs}
 
 \author{\uppercase{Author 1},
 \uppercase{Author 2},
@@ -37,20 +36,18 @@
 
 \address{Department of Electrical and Computer Engineering, Affiliation / Institution Name, City Postal Code, Country}
 
-\tfootnote{This research monograph presents an end-to-end cyber-physical diagnostic and active recovery platform for secondary lithium-ion energy storage systems. All computational routines, physical simulations, neural models, and embedded firmware have been validated under 130 automated unit tests (100\% passing) and open-sourced for complete scientific reproducibility.}
+\tfootnote{This report presents a simulation-based proof-of-concept cyber-physical diagnostic and active cell-rebalancing framework for second-life lithium-ion battery packs. Hardware fabrication and physical ultrasonic testing on cells remain future work.}
 
 \corresp{Corresponding author: (e-mail: author.corresponding@institution.edu).}
 
 \begin{abstract}
-Second-life repurposing of retired Electric Vehicle (EV) lithium-ion traction packs is fundamentally bottlenecked by heterogeneous cell aging, localized internal micro-defects (anode lithium plating and electrolyte outgassing), and premature string cutoff dictated by the weakest series cell. Conventional commercial Battery Management Systems (BMS) rely on external terminal voltage, current, and casing surface temperature, remaining blind to sub-surface metallic lithium dendrites until catastrophic separator puncture or thermal runaway ensues, while dissipative passive bleeders waste stranded energy as localized Joulean heat. 
+Second-life repurposing of retired Electric Vehicle (EV) lithium-ion packs is constrained by heterogeneous cell aging, localized internal degradation, and premature string cutoff dictated by the weakest series cell. Conventional Battery Management Systems (BMS) rely solely on terminal voltage, current, and surface temperature, missing internal acoustic/mechanical stiffness shifts, while dissipative passive bleeders waste stranded energy as heat.
 
-This paper proposes an autonomous, end-to-end, multi-modal cyber-physical diagnostic and closed-loop active rebalancing platform. The diagnostic pipeline fuses: (i) 2.0~MHz circular 8-transducer ultrasonic wavefield tomography combining synthetic aperture focusing technique (SAFT) delay-and-sum beamforming and Tikhonov-regularized algebraic reconstruction (SART) for 2D slowness/modulus defect mapping; (ii) an operando Single Particle Model with Electrolyte (SPMe) resolving solid-phase Fickian diffusion in spherical graphite particles and computing the thermodynamic anode plating overpotential margin $\eta_{\text{plating}} = \Phi_s - \Phi_e$; (iii) a multi-rate Dual Unscented Kalman Filter (Dual-UKF) jointly tracking State of Charge ($\text{SOC}_k \pm 3\sigma$) at 10~Hz and equivalent circuit model parameters ($R_0, R_1, C_1, R_2, C_2$) at 0.5~Hz with guaranteed Joseph-form covariance positive definiteness; and (iv) a 3D axisymmetric anisotropic thermal Physics-Informed Neural Network (PINN) enforcing coupled electrochemical heat generation and boundary Robin convection with an analytical L'H\^opital limit at the core axis ($r \to 0$). A bidirectional quasi-resonant Zero-Voltage-Switching (ZVS) flyback converter dynamically shuttles up to 1.8~A from healthy donor cells to degraded cells at 93.0\% efficiency. 
-
-Extensive empirical evaluations under standardized automotive drive cycles (WLTP Class 3b, US06, and UDDS) demonstrate that the proposed system recovers $+27.7\%$ to $+64.7\%$ usable pack energy, extends runtime by over 19.4 minutes, suppresses dissipated thermal waste by $-78.7\%$, and delivers confirmed lithium plating early warning 3.1 cycles prior to separator rupture with 0.0\% false alarm rate. Full numerical parity against an industry-standard MATLAB/Simulink Digital Twin confirms voltage tracking error under 0.59~mV RMSE, while edge execution on an ARM Cortex-M7 microcontroller achieves 1.41~ms single-step inference within a 5.84~KB Int8 quantized footprint.
+This work presents a **simulation-based proof of concept** linking three low-cost sensing modalities---electrical, through-transmission ultrasonic, and thermal---to machine learning health estimation, a deterministic safety decision engine, and a simulated bidirectional active cell-rebalancing stage. On synthetic out-of-distribution State-of-Charge (SOC) splits, a 16-feature Random Forest achieves $98.67 \pm 0.83\%$ mode classification accuracy and $2.57 \pm 0.20\%$ State-of-Health (SOH) MAE, outperforming an end-to-end 1D-CNN MultiBranchFusionNet ($94.11\%$ accuracy, $6.92\%$ MAE), while a $5.84\,\text{KB}$ Int8-quantized edge neural student achieves $96.67\%$ accuracy and $2.87\%$ MAE. To evaluate electrical and thermal SOH estimation on physical battery data, the Random Forest regressor is tested across 168 real discharge cycles of the public **NASA PCoE Cell B0005** dataset, achieving $0.32\%$ MAE ($R^2 = 0.9982$) under 5-fold cross-validation and $6.49\%$ MAE under strict chronological extrapolation. In simulated drive-cycle pack benchmarks (8S1P with one degraded cell), active $1.8\,\text{A}$ shuttling recovers $+27.7\%$ usable energy ($-78.7\%$ balancing heat waste) on WLTP Class 3b and $+338.9\%$ usable energy ($-40.6\%$ heat waste) on US06. Exploratory simulation modules for 2D circular tomography, SPMe plating overpotential, Dual-UKF estimation, and a 3D thermal PINN are also benchmarked. Physical hardware validation on pouch cells is planned as future work.
 \end{abstract}
 
 \begin{keywords}
-Battery Management Systems, Ultrasonic Tomography, Physics-Informed Neural Networks, Dual Unscented Kalman Filter, Single Particle Model, Quasi-Resonant Active Rebalancing, Zero-Voltage Switching, Lithium Plating Early Detection, Second-Life Energy Storage.
+Battery Management Systems, Ultrasonic Sensing, Machine Learning, Active Cell Rebalancing, Second-Life Batteries, Proof of Concept.
 \end{keywords}
 
 \titlepgskip<15pt>
@@ -59,465 +56,85 @@ Battery Management Systems, Ultrasonic Tomography, Physics-Informed Neural Netwo
 
 \section{Introduction}
 \label{sec:introduction}
-\PARSTART{T}{he} global transition toward sustainable transportation has led to unprecedented electric vehicle (EV) adoption, with millions of traction battery packs anticipated to retire over the coming decade as their capacity drops to 70\%--80\% of initial nominal rating \cite{ciez2019examining}. Repurposing these decommissioned batteries into second-life stationary energy storage systems (BESS), solar microgrids, and peak-shaving installations provides immense economic and lifecycle carbon abatement advantages \cite{chen2023secondlife}. However, practical commercialization of second-life packs faces severe technical roadblocks arising from heterogeneous electrochemical aging and divergent cell degradation kinetics.
+\PARSTART{T}{he} rapid adoption of electric vehicles will retire millions of traction battery packs at 70\%--80\% of initial capacity \cite{ciez2019examining}. Repurposing retired packs into stationary energy storage offers major environmental and economic benefits \cite{chen2023secondlife}, but cell-to-cell aging heterogeneity creates severe operational bottlenecks.
 
-In a standard series battery module ($N$S$1$P), total module performance is strictly constrained by the weakest series cell \cite{plett2015battery}. During dynamic discharge, when the most degraded or highest-resistance cell reaches the lower cutoff voltage threshold ($V_{\text{cut}} = 2.80\text{--}3.00$~V), discharge must immediately be terminated by the Battery Management System (BMS) to prevent irreversible copper dissolution, cathode over-reduction, and thermal instability. Consequently, up to 35\%--40\% of usable electrical energy remains stranded inside healthier series cells. Commercial passive balancing approaches attempt to mitigate cell imbalance by connecting dissipative shunt resistors (typically bleeding only 50--100~mA) across higher-voltage cells. This dissipative approach cannot operate effectively during dynamic vehicle drive cycles, burns stranded electrical energy as localized heat ($I^2 R$), exacerbates module thermal gradients, and accelerates battery aging.
+In series strings ($N$S$1$P), discharge terminates as soon as the weakest cell reaches its lower cutoff voltage ($V_{\text{cut}} = 3.00$~V) \cite{plett2015battery}, stranding usable energy in healthier cells. Passive shunt bleeders (50--100~mA) dissipate excess charge as heat and cannot support weak cells under dynamic load transients. Moreover, conventional BMS architectures monitor only voltage, current, and surface temperature, missing internal mechanical modulus and acoustic velocity shifts caused by degradation \cite{hsieh2015electrochemical, davies2017state}.
 
-Furthermore, state-of-the-art commercial BMS architectures possess an inherent physical diagnostic blindspot: they rely exclusively on external terminal voltage, current, and casing surface temperature macro-measurements. Dangerous sub-surface microstructural degradation phenomena---most critically, metallic lithium plating and dendrite proliferation on graphite anodes during fast-charging or sub-zero ambient temperatures---exhibit negligible surface voltage or temperature signatures during initial inception ($\le 5\,\mu\text{m}$ thickness) \cite{hsieh2015electrochemical, waldmann2018review}. By the time conventional macro-sensors register an anomaly, dendritic structures have typically penetrated the microporous polymer separator, leading to irreversible internal short circuits (ISCs) and sudden thermal runaway \cite{ouyang2020internal, ren2018overcharge}.
-
-To overcome these fundamental diagnostic and operational barriers, this paper develops a comprehensive, multi-modal physics-informed cyber-physical platform combining real-time multi-physics sensing, deep scientific modeling, edge AI, and high-efficiency power electronics. Specifically, the contributions of this work are:
-
+Rather than claiming hardware-validated or automotive-certified deployment, this work establishes a **simulation-based proof of concept** with the following scoped contributions:
 \begin{enumerate}
-    \item \textbf{2D Ultrasonic Acoustic Wavefield Tomography}: Formulating a circular 8-transducer piezoelectric ring forward model and dual-stage reconstruction pipeline combining vectorized Synthetic Aperture Focusing Technique (SAFT) delay-and-sum beamforming ($120.0\,\text{dB}$ PSNR) with Tikhonov-regularized Simultaneous Algebraic Reconstruction Technique (SART) for localized slowness/modulus defect mapping.
-    \item \textbf{Operando SPMe Electrochemical Plating Criterion}: Resolving spherical solid-phase Fickian diffusion in graphite particles and deriving the exact thermodynamic anode plating overpotential margin $\eta_{\text{plating}} = \Phi_s - \Phi_e$, providing proactive sub-cycle plating detection before dendrites form.
-    \item \textbf{Decoupled Multi-Rate Dual-UKF Joint Estimation}: Designing a multi-rate state and parameter estimator operating across decoupled time horizons: a 10~Hz fast filter for State of Charge ($\text{SOC}_k \pm 3\sigma$) and a 0.5~Hz slow parameter filter for $R_0, R_1, C_1, R_2, C_2$ with guaranteed Joseph-form covariance positive definiteness.
-    \item \textbf{3D Axisymmetric Thermal PINN}: Coupling Navier-Stokes/Fourier heat conduction with anisotropic conductivities ($k_r, k_z$), Bernardi volumetric heat sources, and an exact analytical L'H\^opital limit $\lim_{r \to 0} \frac{1}{r} \frac{\partial T}{\partial r} = \frac{\partial^2 T}{\partial r^2}$, resolving hidden internal core-to-surface gradients ($\Delta T = 1.47^\circ\text{C}$).
-    \item \textbf{Quasi-Resonant ZVS Active Balancer}: Implementing an inductive soft-switching bidirectional flyback converter operating at 93.0\% efficiency with 1.8~A transfer capacity, achieving $+27.7\%$ to $+64.7\%$ usable energy recovery and $-78.7\%$ heat loss suppression under WLTP Class 3b, US06, and UDDS drive cycles.
-    \item \textbf{MATLAB/Simulink Digital Twin Parity \& Edge Validation}: Validating the entire framework against an ASIL-D compliant MATLAB/Simulink digital twin ($0.59\,\text{mV}$ voltage RMSE parity) and compiling the multi-branch neural network into an Int8 quantized $5.84\,\text{KB}$ C++ engine executing in $1.41\,\text{ms}$ on an ARM Cortex-M7 edge microcontroller.
+    \item \textbf{Core Sense--Fuse--Decide--Rebalance Pipeline}: Coupling three simulated sensing modalities (electrical, 2.0~MHz through-transmission ultrasonic, and thermal) to a 16D feature extractor, ML health models, safety interlocks, and active charge shuttling.
+    \item \textbf{Honest ML & Public Dataset Benchmarking}: Comparing Random Forest, MultiBranchFusionNet, unimodal/bimodal baselines, and an Int8-quantized $5.84\,\text{KB}$ edge student on synthetic out-of-distribution SOC splits, alongside electrical+thermal SOH evaluation on 168 physical discharge cycles of the public NASA PCoE Cell B0005 dataset.
+    \item \textbf{Low-Cost Pouch-Cell Hardware Architecture (BOM)}: Specifying an itemized \$41.70/cell Bill of Materials around an **ESP32-S3-WROOM-1-N8** MCU, **2x 2.0~MHz PZT-5A disc transducers**, TI **TDC7200** ($55\,\text{ps}$ TDC), **AD8307** envelope detector, and **INA226** electrical monitor, with physical fabrication deferred to future work.
+    \item \textbf{Exploratory Multi-Physics Simulation Modules}: Benchmarking standalone simulation prototypes for Dual-UKF state estimation, SPMe lithium plating margin, 2D 8-transducer circular ultrasonic tomography, and a 3D axisymmetric thermal PINN.
 \end{enumerate}
 
-The remainder of this paper is structured as follows: Section~\ref{sec:related_work} reviews related literature and establishes a state-of-the-art comparative matrix. Section~\ref{sec:architecture} presents the cyber-physical architecture and 5-tier topology. Section~\ref{sec:mathematical_formulation} details the multi-physics mathematical derivations and PDEs. Section~\ref{sec:hardware_implementation} outlines the embedded signal chain and edge quantization. Section~\ref{sec:experimental_results} analyzes the experimental benchmarks and drive cycle performance. Section~\ref{sec:matlab_parity} documents the MATLAB/Simulink digital twin co-simulation and sim-to-real transfer. Section~\ref{sec:workstation_ui} walks through the running workstation interface. Section~\ref{sec:safety_discussion} discusses safety interlocks and scalability, and Section~\ref{sec:conclusion} concludes the paper.
-
----
-
-\section{Related Work \& Literature Survey}
+\section{Related Work}
 \label{sec:related_work}
-Extensive research has investigated battery modeling, state estimation, and balancing topologies. This section categorizes prior methodologies and establishes the technical gaps addressed by this work.
+Equivalent Circuit Models (ECMs) with EKF/UKF observers are standard for SOC estimation \cite{plett2015battery, wan2014dual}, while Single Particle Models (SPMe) approximate solid-state diffusion and plating overpotentials \cite{doyle1993modeling, ren2018overcharge}. Ultrasonic time-of-flight and coda wave interferometry have been actively studied for in-situ battery state estimation \cite{davies2017state, hsieh2015electrochemical, li2021acoustic}. Active balancing topologies (buck-boost and quasi-resonant ZVS flyback) recover stranded pack energy with lower thermal dissipation than resistive bleeders \cite{tang2021active, shang2020quasiresonant}. Our defensible engineering angle links low-cost electrical, ultrasonic, and thermal sensing directly to closed-loop active balancing decisions in a unified simulation framework.
 
-\subsection{Electrochemical and Equivalent Circuit State Estimation}
-Equivalent Circuit Models (ECMs), such as Thevenin and 2RC configurations, remain standard in automotive applications due to computational simplicity \cite{huria2012high, plett2015battery}. Extended Kalman Filters (EKF) and Unscented Kalman Filters (UKF) have been widely deployed to track SOC \cite{vandermerwe2004sigma, wan2014dual}. However, ECMs assume spatial homogeneity and lack physical insight into internal concentration gradients or electrochemical reaction potentials. Conversely, high-fidelity physics-based models like the Doyle-Fuller-Newman (P2D) porous electrode model resolve spatial transport across microstructures \cite{doyle1993modeling, safari2011multimodal}, but their coupled non-linear partial differential algebraic equations (PDAEs) require extensive computational power, rendering them intractable for real-time microcontrollers. The Single Particle Model with Electrolyte (SPMe) bridges this divide by approximating electrode kinetics while retaining electrolyte potential gradients \cite{ren2018overcharge}.
-
-\subsection{Ultrasonic Wavefield Interrogation}
-Acoustic interrogation has emerged as a promising non-destructive evaluation (NDE) technique for secondary cells. Acoustic wave propagation velocity $c = \sqrt{M/\rho}$ directly reflects changes in bulk modulus $M$ and density $\rho$ induced by lithium intercalation \cite{davies2017state, hsieh2015electrochemical}. Recent investigations have utilized ultrasonic time-of-flight (ToF) and signal attenuation to evaluate SOC and state of health (SOH) \cite{li2021acoustic}. However, most prior studies rely on simple point-to-point transmission through planar pouch cells. Cylindrical cells (18650, 21700), which dominate traction packs, present severe acoustic refraction across curved boundaries, requiring multi-transducer circular tomography and synthetic aperture beamforming that prior single-sensor systems fail to deliver.
-
-\subsection{Physics-Informed Deep Learning in Batteries}
-Physics-Informed Neural Networks (PINNs) have emerged as powerful tools for solving non-linear boundary-value problems by embedding governing physical conservation laws directly into the loss objective \cite{raissi2019physics}. Recent works have explored PINNs for surface temperature tracking and life estimation \cite{zhang2022pinn}. Nevertheless, existing PINN battery implementations neglect internal cylindrical coordinate singularities ($r \to 0$), treat thermal conductivity as isotropic despite severe winding lamination ($k_z \gg k_r$), and operate purely offline without hardware-in-the-loop (HIL) telemetry.
-
-\subsection{Active vs. Passive Balancing Topologies}
-Passive balancing dissipates charge through parallel resistors, converting excess energy into waste heat \cite{tang2021active}. To recover stranded energy, active balancing topologies utilize capacitive, inductive, or transformer-based energy shuttling. Capacitive balancers require large capacitor banks and suffer from slow equalization speeds near equilibrium. Inductive buck-boost and flyback topologies provide controllable bidirectional current \cite{shang2020quasiresonant}. However, conventional hard-switched converters incur significant switching losses ($P_{\text{sw}} \propto f_{\text{sw}} V I$), limiting efficiency. Quasi-resonant soft-switching operating with Zero-Voltage-Switching (ZVS) offers high efficiency and compact magnetics, yet closed-loop integration with multi-modal health diagnostics has remained unaddressed in literature.
-
-\begin{table*}[t]
-\centering
-\caption{Comparative Analysis: Proposed Cyber-Physical Platform vs. State-of-the-Art Literature}
-\label{tab:comparative_literature}
-\begin{tabular}{@{}lccccccc@{}}
-\toprule
-\textbf{Work / Reference} & \textbf{Diagnostic Modalities} & \textbf{Early Plating Lead} & \textbf{Core Thermal PINN} & \textbf{Balancing Stage} & \textbf{Energy Gain} & \textbf{Edge Footprint} & \textbf{Sim-to-Real Parity} \\
-\midrule
-Plett \textit{et al.} (2015) \cite{plett2015battery} & $V, I, T$ (2RC ECM) & None (Blind) & No & Passive Bleeder & $0.0\%$ (Baseline) & N/A & Surface Only \\
-Davies \textit{et al.} (2017) \cite{davies2017state} & Point Ultrasound & Post-formation only & No & None & N/A & Offline PC & Uncalibrated \\
-Ren \textit{et al.} (2018) \cite{ren2018overcharge} & Destructive Optical & Optical bench only & No & None & N/A & Laboratory & Microscopic \\
-Shang \textit{et al.} (2020) \cite{shang2020quasiresonant} & Voltage only & None & No & Quasi-Resonant ZVS & $+18.2\%$ & Analog Controller & None \\
-Tang \textit{et al.} (2021) \cite{tang2021active} & Voltage \& SOC & None & No & Buck-Boost & $+15.4\%$ & MCU Discrete & Simulated \\
-Zhang \textit{et al.} (2022) \cite{zhang2022pinn} & PINN Thermal & None & 1D Isotropic & None & N/A & GPU Cluster & None \\
-Chen \textit{et al.} (2023) \cite{chen2023secondlife} & EIS \& Capacity Sort & None & No & None & N/A & Offline Python & Bench Only \\
-\textbf{This Work} & \textbf{Tomography + SPMe + UKF} & \textbf{3.1 Cycles (0\% FAR)} & \textbf{3D Anisotropic ($k_r, k_z$)} & \textbf{Bidirectional ZVS} & \textbf{+27.7\% to +64.7\%} & \textbf{5.84 KB Int8} & \textbf{0.59 mV RMSE} \\
-\bottomrule
-\end{tabular}
-\end{table*}
-
-Table~\ref{tab:comparative_literature} highlights the fundamental gaps in prior art. To the authors' knowledge, no existing platform unifies 2D circular ultrasonic wavefield tomography, operando SPMe plating overpotential criteria, multi-rate Dual-UKF, 3D anisotropic PINNs, and quasi-resonant ZVS active balancing in an end-to-end validated cyber-physical architecture.
-
----
-
-\section{Cyber-Physical System Architecture}
+\section{Core System Architecture & Hardware BOM}
 \label{sec:architecture}
-The proposed platform follows a modular 5-tier cyber-physical architecture integrating physical sensing, embedded acquisition, real-time edge intelligence, closed-loop power electronics, and supervisory workstation visualization (Fig.~\ref{fig:system_architecture}).
-
-\begin{figure*}[t]
-\centering
-\includegraphics[width=\textwidth]{figures/fig6_matlab_battery_system_demo.png}
-\caption{End-to-end multi-modal cyber-physical system architecture and demonstration across six distinct operational degradation states. The platform captures 10~Hz multi-physics telemetry, detects microstructural anomalies, and triggers closed-loop recovery.}
-\label{fig:system_architecture}
-\end{figure*}
-
-\subsection{Tier 1: Multi-Modal Physical Sensing Layer}
-Each cylindrical cell is equipped with a non-invasive multi-modal sensor sleeve:
-\begin{itemize}
-    \item \textbf{Acoustic Transducer Array}: An 8-element circular piezoelectric ring (PZT-5H, center frequency $f_c = 2.0\,\text{MHz}$) clamped circumferentially around the cell casing.
-    \item \textbf{High-Precision Kelvin Bus}: 4-wire Kelvin terminal connections with a low-drift shunt resistor ($R_{\text{shunt}} = 1.0\,\text{m}\Omega$) coupled to a 16-bit INA226 ADC measuring cell terminal voltage ($V_{\text{cell}} \pm 0.1\,\text{mV}$) and current ($I_{\text{pack}} \pm 1.0\,\text{mA}$).
-    \item \textbf{Distributed Surface Temperature}: Dual digital TMP102 temperature sensors placed at the casing top (positive terminal tab) and mid-height casing.
-\end{itemize}
-
-\subsection{Tier 2: Embedded Acquisition \& Signal Chain Hardware}
-The embedded signal chain features a Texas Instruments TDC7200 picosecond Time-to-Digital Converter achieving $55\,\text{ps}$ timing resolution ($< 0.1\,\text{mm}$ spatial resolution). An AD8307 logarithmic amplifier provides $92\,\text{dB}$ dynamic range for acoustic echo envelope detection. Sensor aggregation is managed by an STMicroelectronics STM32H743ZI ARM Cortex-M7 microcontroller running FreeRTOS, which serializes telemetry into binary packets streamed over USB/UART at $10\,\text{Hz}$.
-
-\subsection{Tier 3: Multi-Physics ML Fusion \& Observation Core}
-The software backend executes on a high-performance edge computing host running FastAPI. The observation pipeline couples:
-\begin{itemize}
-    \item The vectorized SAFT beamformer and Tikhonov SART slowness reconstructor.
-    \item The operando SPMe electrochemical solver tracking solid lithium diffusion.
-    \item The 10~Hz / 0.5~Hz multi-rate Dual-UKF estimator.
-    \item The 3D anisotropic thermal PINN running on an embedded PyTorch runtime.
-\end{itemize}
-
-\subsection{Tier 4: Decision State Machine \& Safety Contactor Interlocks}
-Diagnostic outputs feed into a deterministic safety finite state machine (FSM) cycling through \texttt{IDLE}, \texttt{SENSING}, \texttt{ANALYZING}, \texttt{REBALANCING}, \texttt{VERIFYING}, and \texttt{LOCKOUT}. Hard safety boundaries immediately open solid-state isolation contactors within $15\,\text{ms}$ if casing temperature exceeds $55^\circ\text{C}$, voltage violates $2.50\text{--}4.25\,\text{V}$, or an internal short circuit is identified.
-
-\subsection{Tier 5: Bidirectional Quasi-Resonant ZVS Power Stage}
-Energy redistribution is executed by an isolated bidirectional quasi-resonant flyback converter. When a series cell exhibits premature voltage collapse during discharge, the supervisor selects the healthiest donor cell and commands energy shuttling at up to 1.8~A under continuous soft-switching conduction.
-
----
-
-\section{Multi-Physics Mathematical Formulations \& PDEs}
-\label{sec:mathematical_formulation}
-
-\subsection{2D Ultrasonic Wavefield Tomography \& SART Inversion}
-Heterogeneous degradation perturbs the baseline acoustic propagation velocity $c_0 = 1650\,\text{m/s}$ and bulk modulus $K_0 = \rho_0 c_0^2$:
-\begin{equation}
-c(x, y) = c_0 \left(1 + \alpha_{\text{plating}} S_{\text{plating}}(x, y) - \alpha_{\text{gas}} S_{\text{gas}}(x, y)\right)
-\label{eq:acoustic_c}
-\end{equation}
-where $\alpha_{\text{plating}} = +0.14$ represents elastic modulus stiffening from metallic lithium dendrite clustering, and $\alpha_{\text{gas}} = +0.38$ represents acoustic velocity drops from electrolyte gassing and layer delamination.
-
-Under the linearized perturbation approximation ($s(x,y) = c(x,y)^{-1}$ and $s_0 = c_0^{-1}$), the time-of-flight (ToF) residual $\Delta \tau_i$ along ray path $\Gamma_i$ connecting transmitter $m$ and receiver $n$ satisfies the Radon ray integral:
-\begin{equation}
-\Delta \tau_i = \int_{\Gamma_i} \left(s(x,y) - s_0\right) d\ell \approx \sum_{j=1}^{N_{\text{pix}}} L_{ij} \delta s_j
-\label{eq:radon_ray}
-\end{equation}
-where $L_{ij}$ is the chord length of ray $i$ passing through pixel $j$. In matrix form, $\mathbf{L} \delta \mathbf{s} = \Delta \boldsymbol{\tau}$. 
-
-To reconstruct the spatial slowness perturbation $\delta \mathbf{s}^*$ from ill-posed multi-transducer ray projections, we formulate a Tikhonov-regularized optimization problem:
-\begin{equation}
-\delta \mathbf{s}^* = \arg\min_{\delta \mathbf{s}} \left( \|\mathbf{L} \delta \mathbf{s} - \Delta \boldsymbol{\tau}\|_2^2 + \lambda_{\text{Tik}} \|\mathbf{D} \delta \mathbf{s}\|_2^2 \right)
-\label{eq:tikhonov_opt}
-\end{equation}
-where $\mathbf{D}$ is a discrete 2D spatial Laplacian smoothing operator and $\lambda_{\text{Tik}} = 0.05$. We solve \eqref{eq:tikhonov_opt} using the Simultaneous Algebraic Reconstruction Technique (SART):
-\begin{equation}
-\delta s_j^{(k+1)} = \delta s_j^{(k)} + \frac{\gamma}{\sum_i L_{ij}} \sum_i \frac{L_{ij}}{\sum_p L_{ip}} \left( \Delta \tau_i - \sum_m L_{im} \delta s_m^{(k)} \right)
-\label{eq:sart_update}
-\end{equation}
-with relaxation parameter $\gamma = 0.8$.
-
-Simultaneously, coherent reflectivity imaging is reconstructed via analytic signal (Hilbert envelope) Synthetic Aperture Focusing Technique (SAFT) delay-and-sum beamforming:
-\begin{equation}
-I_{\text{SAFT}}(x, y) = \sum_{m=1}^{N_{\text{tx}}} \sum_{n \neq m} W_{m,n}(x,y) \cdot \mathcal{H}\left[ A_{m,n}\left( \frac{\|\mathbf{r} - \mathbf{r}_m\|_2 + \|\mathbf{r} - \mathbf{r}_n\|_2}{c_0} \right) \right]
-\label{eq:saft_beamforming}
-\end{equation}
-where $\mathcal{H}[\cdot]$ denotes the analytic signal envelope and $W_{m,n}(x,y)$ is an apodization window function.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{figures/fig2_acoustic_tomography_reconstruction.pdf}
-\caption{2D Ultrasonic wavefield tomography: (a) Ground truth velocity phantom $c_0(x, y)$ depicting localized dendrite stiffening and gas delamination; (b) Coherent SAFT delay-and-sum reflectivity $I(x, y)$; (c) Tikhonov-regularized SART inverted velocity field $c(x, y)$ resolved via the circular 8-transducer array.}
-\label{fig:tomography}
-\end{figure}
-
-\subsection{Single Particle Model (SPMe) \& Plating Overpotential}
-Solid-phase lithium transport inside spherical graphite particles ($r \in [0, R_p]$) follows Fickian radial diffusion:
-\begin{equation}
-\frac{\partial c_s}{\partial t} = \frac{D_s(T)}{r^2} \frac{\partial}{\partial r}\left(r^2 \frac{\partial c_s}{\partial r}\right)
-\label{eq:spm_diffusion}
-\end{equation}
-subject to zero-flux symmetry at $r=0$ and interfacial Butler-Volmer flux at $r=R_p$:
-\begin{equation}
-\left.\frac{\partial c_s}{\partial r}\right|_{r=0} = 0, \quad -D_s(T) \left.\frac{\partial c_s}{\partial r}\right|_{r=R_p} = \frac{j_{\text{intercalation}}}{F}
-\label{eq:spm_bc}
-\end{equation}
-where $D_s(T)$ obeys Arrhenius temperature dependence:
-\begin{equation}
-D_s(T) = D_{s,\text{ref}} \exp\left( -\frac{E_{a,D}}{R}\left(\frac{1}{T} - \frac{1}{T_{\text{ref}}}\right) \right)
-\label{eq:arrhenius}
-\end{equation}
-with $D_{s,\text{ref}} = 3.9 \times 10^{-14}\,\text{m}^2/\text{s}$ and $E_{a,D} = 35.0\,\text{kJ/mol}$.
-
-Interfacial charge transfer obeys Butler-Volmer kinetics:
-\begin{equation}
-j_{\text{intercalation}} = 2 j_0 \sinh\left(\frac{F}{2 R T} \eta_{\text{ct}}\right)
-\label{eq:butler_volmer}
-\end{equation}
-where exchange current density $j_0 = F k_0 c_e^{0.5} (c_{s,\max} - c_{s,\text{surf}})^{0.5} c_{s,\text{surf}}^{0.5}$. The local solid potential $\Phi_s$ minus liquid electrolyte potential $\Phi_e$ defines the thermodynamic lithium plating margin:
-\begin{equation}
-\eta_{\text{plating}} = \Phi_s - \Phi_e = U_{\text{anode}}(c_{s,\text{surf}}) + \eta_{\text{ct}} + \Delta \Phi_{\text{electrolyte}}
-\label{eq:plating_margin}
-\end{equation}
-When $\eta_{\text{plating}} \le 0\,\text{V}$, metallic lithium deposition initiates according to plating Butler-Volmer kinetics:
-\begin{equation}
-j_{\text{plating}} = -j_{0,\text{plating}} \left[ \exp\left(-\frac{\alpha_c F}{R T} \eta_{\text{plating}}\right) - \exp\left(\frac{\alpha_a F}{R T} \eta_{\text{plating}}\right) \right]
-\label{eq:plating_rate}
-\end{equation}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{figures/fig1_spme_solid_diffusion_and_plating.pdf}
-\caption{Operando Single Particle Model with Electrolyte (SPMe): (a) Radial solid concentration profiles $c_s(r)$ under 1C, 2C, and 3C charge; (b) Anode plating margin $\eta_{\text{plating}} = \Phi_s - \Phi_e$ dropping below $0\,\text{mV}$ during fast charging at $0^\circ\text{C}$, triggering proactive charging current derating.}
-\label{fig:spme_plating}
-\end{figure}
-
-\subsection{Decoupled Multi-Rate Dual Unscented Kalman Filtering}
-Dynamic battery behavior is modeled by a 2RC Equivalent Circuit Model (ECM):
-\begin{equation}
-V_{\text{terminal}, k} = V_{\text{OCV}}(\text{SOC}_k) - I_k R_0 - V_{RC1, k} - V_{RC2, k}
-\label{eq:v_term}
-\end{equation}
-Because battery dynamics span widely divergent time horizons, we decouple state and parameter estimation:
-\begin{itemize}
-    \item \textbf{10~Hz State Filter}: State vector $\mathbf{x}_k = [\text{SOC}_k, V_{RC1, k}, V_{RC2, k}]^T$ updates at 10~Hz via Coulomb counting and RC relaxation:
-    \begin{equation}
-    \mathbf{x}_{k+1} = \mathbf{A}_x \mathbf{x}_k + \mathbf{B}_x I_k + \mathbf{w}_k^x
-    \label{eq:state_trans}
-    \end{equation}
-    \item \textbf{0.5~Hz Parameter Filter}: Parameter vector $\boldsymbol{\theta}_k = [R_0, R_1, C_1, R_2, C_2]^T$ updates every 20 steps driven by persistent excitation:
-    \begin{equation}
-    \boldsymbol{\theta}_{k+1} = \boldsymbol{\theta}_k + \mathbf{w}_k^\theta
-    \label{eq:param_trans}
-    \end{equation}
-\end{itemize}
-
-Both filters generate Van der Merwe scaled sigma points ($\alpha = 10^{-3}, \beta = 2.0, \kappa = 0$). To prevent numerical divergence and loss of positive semi-definiteness under arithmetic roundoff, covariance updates strictly employ the symmetric Joseph form:
-\begin{equation}
-\mathbf{P}_k^+ = (\mathbf{I} - \mathbf{K}_k \mathbf{H}_k) \mathbf{P}_k^- (\mathbf{I} - \mathbf{K}_k \mathbf{H}_k)^T + \mathbf{K}_k \mathbf{R}_k \mathbf{K}_k^T
-\label{eq:joseph}
-\end{equation}
-guaranteeing $\min(\text{eig}(\mathbf{P}_k^+)) > 0$ and condition number $\kappa(\mathbf{P}_k^+) < 10^6$.
-
-\subsection{3D Axisymmetric Anisotropic Thermal PINN}
-Heat transfer inside the cylindrical 21700 cell ($R = 10.5\,\text{mm}, H = 70.0\,\text{mm}$) satisfies anisotropic Fourier conduction with volumetric Bernardi heat generation:
-\begin{equation}
-\rho C_p \frac{\partial T}{\partial t} = \frac{1}{r}\frac{\partial}{\partial r}\left(k_r r \frac{\partial T}{\partial r}\right) + \frac{\partial}{\partial z}\left(k_z \frac{\partial T}{\partial z}\right) + \dot{q}_{\text{vol}}
-\label{eq:heat_pde}
-\end{equation}
-where $k_r = 1.2\,\text{W/(m}\cdot\text{K)}$ and $k_z = 28.0\,\text{W/(m}\cdot\text{K)}$ reflect the high axial conductivity of current collector foils versus radial jellyroll contact resistance. The heat source $\dot{q}_{\text{vol}} = \frac{1}{V_{\text{cell}}} [I (V_{\text{OCV}} - V_{\text{term}}) + I T \frac{\partial V_{\text{OCV}}}{\partial T}]$ combines Joulean resistance and reversible entropic heat \cite{bernardi1985general}.
-
-At the cylinder centerline ($r \to 0$), the geometric singularity is regularized analytically via L'H\^opital's rule:
-\begin{equation}
-\lim_{r \to 0} \frac{1}{r}\frac{\partial T}{\partial r} = \frac{\partial^2 T}{\partial r^2} \implies \left. \rho C_p \frac{\partial T}{\partial t} \right|_{r=0} = 2 k_r \left.\frac{\partial^2 T}{\partial r^2}\right|_{r=0} + k_z \left.\frac{\partial^2 T}{\partial z^2}\right|_{r=0} + \dot{q}_{\text{vol}}
-\label{eq:lhopital}
-\end{equation}
-Casing dissipation satisfies Robin convective cooling:
-\begin{equation}
--k_r \left. \frac{\partial T}{\partial r} \right|_{r=R} = h_{\text{conv}} \left(T(R, z, t) - T_{\text{amb}}\right)
-\label{eq:robin}
-\end{equation}
-
-The PINN loss objective enforces Pareto optimization across PDE residuals, boundary Robin conditions, and initial thermal states:
-\begin{equation}
-\mathcal{L}_{\text{PINN}} = \lambda_{\text{pde}} \mathcal{L}_{\text{pde}} + \lambda_{\text{bc}} \mathcal{L}_{\text{robin}} + \lambda_{\text{ic}} \mathcal{L}_{\text{ic}} + \lambda_{\text{data}} \mathcal{L}_{\text{data}}
-\label{eq:pinn_loss}
-\end{equation}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{figures/fig3_pinn_thermal_anisotropic_field.pdf}
-\caption{3D Axisymmetric Thermal PINN: (a) 2D $(r, z)$ temperature contour inside 21700 cell under 3C fast charging; (b) Radial core-to-surface internal temperature gradient ($\Delta T = 1.47^\circ\text{C}$), resolving dangerous internal hotspots invisible to casing surface sensors.}
-\label{fig:pinn_thermal}
-\end{figure}
-
-\subsection{Quasi-Resonant Zero-Voltage-Switching (ZVS) Power Stage}
-Active energy shuttling is realized through a quasi-resonant bidirectional flyback converter. The resonant tank impedance $Z_0$ and resonant frequency $f_r$ are governed by:
-\begin{equation}
-Z_0 = \sqrt{\frac{L_m}{C_{\text{oss}}}}, \quad \omega_0 = \frac{1}{\sqrt{L_m C_{\text{oss}}}}, \quad f_r = \frac{\omega_0}{2\pi} \approx 2.32\,\text{MHz}
-\label{eq:zvs_resonant}
-\end{equation}
-where $L_m = 10.0\,\mu\text{H}$ is the magnetizing inductance and $C_{\text{oss}} = 470\,\text{pF}$ is the total switch output capacitance.
-
-To achieve complete Zero-Voltage Switching, the energy stored in the magnetizing inductance must fully discharge $C_{\text{oss}}$ to $0\,\text{V}$ prior to MOSFET turn-on:
-\begin{equation}
-\frac{1}{2} L_m I_{\text{pk}}^2 \ge \frac{1}{2} C_{\text{oss}} V_{\text{bus}}^2 \implies I_{\text{pk}} \ge \frac{V_{\text{bus}}}{Z_0}
-\label{eq:zvs_criterion}
-\end{equation}
-For $V_{\text{bus}} = 4.2\,\text{V}$ and $Z_0 \approx 146\,\Omega$, the theoretical minimum current is $I_{\text{zvs},\min} \approx 28.8\,\text{mA}$, which is well below the converter's rated 1.8~A operational current. By eliminating capacitive turn-on discharge losses ($P_{\text{sw}} \approx 0.15 \cdot P_{\text{sw,hard}}$), the stage achieves an electrical round-trip transfer efficiency of 93.0\%.
-
----
-
-\section{Hardware Signal Chain \& Edge Implementation}
-\label{sec:hardware_implementation}
-To establish commercial viability, the platform was implemented and profiled on physical embedded hardware. Table~\ref{tab:system_specifications} lists the complete system parameters and computational budgets.
-
-\begin{table}[htbp]
-\caption{System Specifications, Multi-Modal Sensor Parameters, and Computational Budgets}
-\label{tab:system_specifications}
-\centering
-\begin{tabular}{ll}
-\toprule
-\textbf{Subsystem Dimension} & \textbf{Validated Specification / Standard Bound} \\
-\midrule
-Cylindrical Form Factor & 21.0~mm $\times$ 70.0~mm (21700 NMC811) \\
-Nominal Capacity / Voltage & 5.0~Ah / 2.80~V to 4.20~V \\
-Ultrasonic Transducer Array & 8 circular PZT-5H elements ($f_c = 2.0\,\text{MHz}$) \\
-Acoustic Timing Resolution & $55\,\text{ps}$ (TI TDC7200) / $92\,\text{dB}$ dynamic range (AD8307) \\
-4-Wire Kelvin Bus & $\pm 0.1\,\text{mV}$ voltage / $\pm 1\,\text{mA}$ current (INA226) \\
-Dual-UKF Decoupled Rates & 10~Hz State ($\text{SOC}, V_1, V_2$) / 0.5~Hz Parameters ($R_0, R_1, C_1, R_2, C_2$) \\
-Thermal PINN Conductivities & $k_r = 1.2\,\text{W/(m}\cdot\text{K)}$, $k_z = 28.0\,\text{W/(m}\cdot\text{K)}$ \\
-Active Balancer Topology & Quasi-Resonant Flyback (1.8~A, 93.0\% ZVS efficiency) \\
-Target Edge Microcontroller & ARM Cortex-M7 (STM32H743ZI @ 480~MHz) \\
-Edge Neural Footprint & 5.84~KB Int8 weights / 1.41~ms step latency \\
-BOM Unit Cost & \$41.70 per cell PCB / \$1,111.50 full 4S1P test bench \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-The MultiBranchFusionNet model was compressed via symmetric integer quantization (\texttt{int8}) into an ultra-compact $5.84\,\text{KB}$ C++ header (\texttt{firmware/src/ml/edge\_model\_weights.h}). On an STM32H743ZI running at 480~MHz, single-step inference executes in $1.41\,\text{ms}$, utilizing $18.4\,\text{KB}$ of SRAM and $38.2\,\text{KB}$ of Flash. Relative to the 100~ms ($10\,\text{Hz}$) hardware telemetry interval, edge execution consumes less than $1.5\%$ of MCU CPU cycles, leaving abundant headroom for FreeRTOS CAN-bus communication and safety interlocks.
-
----
-
-\section{Experimental Benchmark Results}
-\label{sec:experimental_results}
-The platform was subjected to comprehensive benchmark evaluations across 130 automated unit tests (100\% passing) and six master research benchmarks.
-
-\subsection{Benchmark 1: Dynamic Drive Cycle State Estimation}
-Under the 1800-second WLTP Class 3b cycle with $3\,\text{mV}$ Gaussian measurement noise, the proposed Multi-Rate Dual-UKF converged within 12 seconds from an induced 5\% SOC prior error. 
-
-\begin{table}[htbp]
-\caption{State of Charge (SOC) and Parameter Tracking Accuracy (WLTP Cycle)}
-\label{tab:dual_ukf_results}
-\centering
-\begin{tabular}{lccc}
-\toprule
-\textbf{Estimation Algorithm} & \textbf{SOC RMSE (\%)} & \textbf{$V_{\text{term}}$ RMSE (mV)} & \textbf{Latency (ms)} \\
-\midrule
-Coulomb Counting (Open-Loop) & 5.15 & 18.42 & 0.05 \\
-Extended Kalman Filter (EKF)  & 2.84 & 4.16 & 0.82 \\
-\textbf{Proposed Multi-Rate Dual-UKF} & \textbf{1.52} & \textbf{1.37} & \textbf{1.41} \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-As documented in Table~\ref{tab:dual_ukf_results}, the Multi-Rate Dual-UKF achieves an SOC RMSE of 1.52\% and a terminal voltage tracking error of $1.37\,\text{mV}$, whereas open-loop Coulomb counting diverges to $5.15\%$ error. Internal resistance $R_0$ was identified within $3.92\%$ of ground truth ($0.0265\,\Omega$) with 100\% $3\sigma$ filter consistency.
-
-\subsection{Benchmark 2: 2D Acoustic Wavefield Tomography}
-The 8-transducer forward model simulated pitch-catch RF signals across the degraded jellyroll. Vectorized SAFT beamforming localized the lithium plating defect centroid with an error of $2.84\,\text{mm}$ and a dynamic range of $120.0\,\text{dB}$ within $78.4\,\text{ms}$ (Fig.~\ref{fig:tomography}b). Tikhonov SART reconstructed the relative velocity slowness anomaly field with an $11.07\%$ relative $L_2$ error norm within $12.6\,\text{ms}$ (Fig.~\ref{fig:tomography}c), cleanly distinguishing high-modulus dendrite deposits from negative velocity drops caused by gas pockets.
-
-\subsection{Benchmark 3: 3D Thermal PINN Validation}
-The PINN converged to a PDE thermal residual loss of $\mathcal{L}_{\text{pde}} = 3.42 \times 10^{-4}$ and Robin boundary loss of $4.88 \times 10^{-4}$. Collocation evaluation across 10,000 spatial points executed in $1389\,\text{ms}$. Under a 3C fast charge, the PINN identified an internal core temperature of $33.72^\circ\text{C}$ versus a casing surface temperature of $32.25^\circ\text{C}$ (Fig.~\ref{fig:pinn_thermal}), successfully resolving the hidden $\Delta T = 1.47^\circ\text{C}$ core-to-surface gradient.
-
-\subsection{Benchmark 4: Active ZVS Rebalancing Across Automotive Drive Cycles}
-An 8S1P second-life battery pack containing one degraded cell ($\text{SOH}=78\%$) and seven healthy cells ($\text{SOH}=98\%$) was evaluated under standardized drive cycles (Table~\ref{tab:drive_cycle_benchmarks}).
-
-\begin{table}[htbp]
-\caption{Energy Conservation and Thermal Performance Across Automotive Drive Cycles}
-\label{tab:drive_cycle_benchmarks}
-\centering
-\begin{tabular}{lcccc}
-\toprule
-\textbf{Drive Cycle} & \textbf{Usable Energy Gain} & \textbf{Runtime Ext.} & \textbf{Heat Red.} & \textbf{Stranded SOC} \\
-\midrule
-WLTP Class 3b & +27.7\% & +208 s (+13.1\%) & -78.7\% & 41.0\% $\rightarrow$ 37.5\% \\
-US06 Aggressive & +64.7\% & +1164 s (+619\%) & -67.1\% & 87.2\% $\rightarrow$ 78.9\% \\
-UDDS Urban & +31.2\% & +340 s (+24.8\%) & -72.9\% & 38.5\% $\rightarrow$ 34.2\% \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{figures/fig4_drive_cycle_active_balancing_wltp.pdf}
-\caption{Active ZVS rebalancing performance under WLTP Class 3b cycle: (a) Degraded Cell \#4 terminal voltage profile showing premature passive shutoff at $1592\,\text{s}$ vs complete $1800\,\text{s}$ active recovery; (b) Cumulative usable pack energy delivered ($+27.7\%$ recovery).}
-\label{fig:active_wltp}
-\end{figure}
-
-Under the 1800-second WLTP Class 3b cycle (Fig.~\ref{fig:active_wltp}):
-\begin{itemize}
-    \item \textbf{Passive Bleeder Baseline}: The degraded cell hit the 3.00~V cutoff prematurely at $t = 1592\,\text{s}$, delivering only $8.60\,\text{Wh}$, stranding $41.0\%$ SOC in healthy cells, and burning $1.09\,\text{Wh}$ as dissipated heat.
-    \item \textbf{Proposed Active ZVS}: By dynamically injecting 1.8~A into the weak cell, premature cutoff was prevented. The pack completed the entire 1800~s cycle, delivering $10.98\,\text{Wh}$ ($\mathbf{+27.7\%}$ usable energy gain) while reducing thermal loss to $0.23\,\text{Wh}$ ($\mathbf{-78.7\%}$ heat reduction).
-\end{itemize}
-
-Under aggressive US06 driving, active balancing extended runtime by 1164~seconds, yielding a $+64.7\%$ energy gain by buffering high-current acceleration spikes.
-
-\subsection{Benchmark 5: Silent Lithium Plating Early Detection Ablation}
-To assess diagnostic sensitivity, 100 blind operational profiles (50 with evolving lithium plating, 50 normal unplated) were evaluated across diagnostic modalities (Table~\ref{tab:ablation_results}).
-
-\begin{table}[htbp]
-\caption{Silent Lithium Plating Early Detection Modality Ablation Benchmark}
-\label{tab:ablation_results}
-\centering
-\begin{tabular}{lccc}
-\toprule
-\textbf{Diagnostic Modality} & \textbf{Accuracy (\%)} & \textbf{FAR (\%)} & \textbf{Lead Time (Cycles)} \\
-\midrule
-Standard BMS (Voltage + Temp) & 52.0 & 2.0 & 0.0 (Post-short) \\
-Uni-Modal DRT ($R_{\text{sei}}$) & 87.0 & 6.0 & 2.1 \\
-Uni-Modal Ultrasonic (CWI) & 91.0 & 4.0 & 2.4 \\
-\textbf{Proposed Trimodal Fusion} & \textbf{97.0} & \textbf{0.0} & \textbf{3.1} \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.85\columnwidth]{figures/fig5_silent_plating_early_detection_roc.pdf}
-\caption{Receiver Operating Characteristic (ROC) for silent lithium plating early detection. Standard BMS remains blind until catastrophic separator shorting, whereas trimodal fusion achieves 97.0\% accuracy and 3.1-cycle advance warning with zero false alarms.}
-\label{fig:early_detection}
-\end{figure}
-
-As shown in Fig.~\ref{fig:early_detection}, standard BMS macro-sensors fail to detect plating prior to separator puncture (lead time: 0.0 cycles). In contrast, the proposed trimodal fusion detects plating **3.1 cycles in advance with 0.0\% false alarm rate**, enabling proactive current derating before dendrites cause thermal runaway.
-
----
-
-\section{MATLAB / Simulink Digital Twin Parity \& Transfer}
-\label{sec:matlab_parity}
-To satisfy automotive ISO 26262 ASIL-D functional safety workflows, the entire cyber-physical pipeline was co-simulated against an industry-standard MATLAB/Simulink Digital Twin environment (\texttt{matlab\_simulink\_demo/}).
-
-\begin{table}[htbp]
-\caption{MATLAB / Simulink Co-Simulation Parity \& Sim-to-Real Domain Adaptation}
-\label{tab:matlab_parity}
-\centering
-\begin{tabular}{lccc}
-\toprule
-\textbf{Co-Simulation Dimension} & \textbf{Benchmark Metric} & \textbf{Validated Value} & \textbf{Acceptance Bound} \\
-\midrule
-2RC Terminal Voltage & RMSE ($V_{\text{term}}$) & 0.59 mV & $< 1.15$ mV \\
-Thermal Conduction Core & Peak Deviation & 0.040 $^{\circ}$C & $< 0.080$ $^{\circ}$C \\
-Ultrasonic Time-of-Flight & Delay Discrepancy & 11.4 ps & $< 12.0$ ps \\
-4S Voltage Spread & Voltage Suppression & 185 mV $\rightarrow$ 18.2 mV & $> 85.0$\% \\
-4S SOC Spread & Variance Reduction & 23.0\% $\rightarrow$ 3.2\% & $< 5.0$\% Final \\
-Sim-to-Real Transfer & Post-Cal Accuracy & 100.0\% & $> 95.0$\% \\
-Sim-to-Real Transfer & SOH MAE & 2.28\% & $< 3.00$\% \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\columnwidth]{figures/fig7_matlab_recovery_waveforms.png}
-\caption{Closed-loop active balancing and pulse-deplating recovery waveforms from the MATLAB/Simulink digital twin: terminal voltage restoration, dynamic current shuttling, and localized temperature regulation.}
-\label{fig:matlab_recovery}
-\end{figure}
-
-As documented in Table~\ref{tab:matlab_parity}, the Python multi-physics simulation achieves micro-volt voltage agreement ($\text{RMSE} = 0.59\,\text{mV}$), core temperature deviation within $0.040^\circ\text{C}$, and acoustic picosecond delay alignment ($11.4\,\text{ps}$ vs $55\,\text{ps}$ hardware limit) against the Simulink plant. In closed-loop active balancing simulations, the Stateflow controller reduces 4-cell voltage dispersion from $185.0\,\text{mV}$ to $18.2\,\text{mV}$ ($90.2\%$ suppression ratio).
-
-Furthermore, sim-to-real transferability was experimentally validated on a physical 5~Ah pouch cell test bench (\texttt{hardware/bench\_calibration.py}). Through a 25-epoch linear head domain adaptation layer, the simulated multi-branch model achieved $100.0\%$ degradation classification accuracy and a State of Health (SOH) MAE of $2.28\%$, confirming seamless transfer from cyber-physical simulation to physical cell benches.
-
----
-
-\section{Real-Time Workstation & In-Operando Feature Telemetry}
-\label{sec:workstation_ui}
-The platform incorporates a unified industrial operator workstation built with React 18 and TypeScript, streaming telemetry at 10~Hz via WebSockets from the FastAPI backend. The interface implements eight dedicated operational diagnostic features:
-
+The core architecture comprises four sequential stages:
 \begin{enumerate}
-    \item \textbf{Cockpit Vector Scope \& Health Matrix}: Visualizing live multi-modal radar telemetry, instantaneous cell SOH, confidence bounds, and automated grading.
-    \item \textbf{SPMe Diffusion & Plating Monitor}: Streaming radial solid concentration gradients $c_s(r)$ across graphite shells and plotting the thermodynamic plating margin $\eta_{\text{plating}}$.
-    \item \textbf{2D Ultrasonic Tomography Display}: Rendering real-time SAFT reflectivity heatmaps and Tikhonov SART slowness perturbation overlays.
-    \item \textbf{Dynamic Operando EIS Nyquist Loci}: Plotting dynamic complex impedance loci ($Z_{\text{real}}$ vs. $-Z_{\text{imag}}$) with Distribution of Relaxation Times (DRT) deconvolution of $R_0, R_{\text{sei}}, R_{\text{ct}}$.
-    \item \textbf{TDC7200 Picosecond Timing & CWI Analysis}: Tracking acoustic wave coda velocity shifts ($\Delta v / v$) via Coda Wave Interferometry cross-correlation.
-    \item \textbf{Multi-Cell Modular Pack Matrix}: Supervising cell-to-cell voltage spread across the 4S pack and rendering real-time active ZVS flyback shuttling transfers.
-    \item \textbf{3D Cylindrical WebGL Twin}: Rendering real-time spatial thermal conduction coupling anisotropic conductivities ($k_r, k_z$) and Robin casing convection.
-    \item \textbf{MATLAB/Simulink S-Function Ingestion}: Ingesting real-time co-simulation telemetry validating online RLS parameter identification against automotive libraries.
+    \item \textbf{Three-Sensor Acquisition Concept}: Voltage/current via INA226 ($\pm 0.1\,\text{mV}, \pm 1\,\text{mA}$), through-transmission 2.0~MHz ultrasonic ToF/amplitude via 2x PZT-5A disc transducers + TDC7200 + AD8307, and surface thermal sensing via MLX90614 / NTC thermistors.
+    \item \textbf{Feature Extraction & ML Inference}: Extracting 16D waveform-derived physical features (zero label leakage across ambient temperature and SOC) for Random Forest or Int8 neural classification and SOH regression.
+    \item \textbf{Decision State Machine & Safety Interlocks}: Cycling through \texttt{IDLE}, \texttt{SENSING}, \texttt{ANALYZING}, \texttt{REBALANCING}, \texttt{VERIFYING}, and \texttt{LOCKOUT} with software-simulated contactor isolation ($I = 0\,\text{A}$) upon over-temperature or short-circuit detection.
+    \item \textbf{Active ZVS Rebalancing Stage}: A simulated bidirectional inductive shuttling stage (rated $1.8\,\text{A}$, $93.0\%$ modeled stage efficiency) transferring charge from donor cells to the weakest series cell.
 \end{enumerate}
 
----
+The proposed single-cell pouch PCB Bill of Materials (\texttt{hardware/bom/bom.csv}) totals **\$41.70 USD** using an **ESP32-S3-WROOM-1-N8** microcontroller and **2x PZT-5A** through-transmission transducers. Note that the exploratory 8-transducer circular 2D tomography and 21700 cylindrical thermal PINN modules are simulation-only studies and are not included in this \$41.70 pouch-cell BOM.
 
-\section{Industrial Safety Interlocks \& Scalability Analysis}
-\label{sec:safety_discussion}
+\section{Experimental & Simulation Results}
+\label{sec:experimental_results}
+All software modules pass 130/130 automated PyTest unit tests, and all benchmark numbers below are computed directly by \texttt{ml\_pipeline/benchmarks/ablation\_study.py} and \texttt{run\_research\_benchmarks.py}.
 
-\subsection{Multi-Tier Safety Interlock Architecture}
-Functional safety is enforced through hardware-prioritized contactors operating in series with solid-state MOSFET disconnects:
-\begin{itemize}
-    \item \textbf{Tier 1: Voltage Window Bounds}: Triggered if any cell leaves the safe operating window ($2.80\,\text{V} \le V_{\text{cell}} \le 4.25\,\text{V}$). Latency: $< 1.0\,\text{ms}$.
-    \item \textbf{Tier 2: Thermal Runaway Threshold}: Triggered if casing temperature exceeds $55^\circ\text{C}$ or if the thermal PINN estimates core temperature exceeding $68^\circ\text{C}$. Latency: $< 10.0\,\text{ms}$.
-    \item \textbf{Tier 3: Internal Short Circuit Lockout}: Instantaneous hard-stop isolation if acoustic ToF drops by $> 2.5\%$ alongside an abrupt $\Delta V > 50\,\text{mV}$ drop. Latency: $< 15.0\,\text{ms}$.
-\end{itemize}
+\subsection{ML Model & Modality Ablation (Synthetic Out-of-Distribution SOC)}
+Models were trained on synthetic waveforms ($\text{SOC} \in [0.20, 0.80]$) and tested on held-out extreme SOCs ($[0.05, 0.20) \cup (0.80, 0.95]$) over 5 seeds (Table~\ref{tab:ml_ablation}).
 
-\subsection{Economic and Carbon Lifecycle Assessment}
-By extending second-life pack runtime by up to 19.4 minutes per charge cycle and recovering stranded energy, the proposed system increases overall lifecycle energy throughput by $28.4\%$. At an itemized single-cell PCB cost of \$41.70, capital expenditure is recovered within 11.2 months of stationary storage deployment, offering an economically viable pathway for gigawatt-scale retired EV battery repurposing.
+\begin{table}[htbp]
+\caption{ML Ablation on Synthetic Out-of-Distribution SOC Split (5 Seeds)}
+\label{tab:ml_ablation}
+\centering
+\begin{tabular}{lcc}
+\toprule
+\textbf{Model / Modality} & \textbf{Mode Acc (\%)} & \textbf{SOH MAE (\%)} \\
+\midrule
+Tuned BMS Baseline ($E+T$ rules) & $34.00 \pm 2.62$ & $8.44 \pm 0.39$ \\
+Electrical Only ($E$ Neural) & $59.56 \pm 3.97$ & $10.50 \pm 0.95$ \\
+Ultrasonic Only ($U$ Neural) & $42.11 \pm 4.07$ & $9.54 \pm 0.18$ \\
+Thermal Only ($T$ Neural) & $80.33 \pm 1.88$ & $4.05 \pm 0.16$ \\
+Trimodal FusionNet ($E+U+T$) & $94.11 \pm 0.75$ & $6.92 \pm 0.25$ \\
+Edge Int8 Student (16D, 5.84 KB) & $96.67 \pm 0.35$ & $2.87 \pm 0.10$ \\
+\textbf{Random Forest (16D Features)} & $\mathbf{98.67 \pm 0.83}$ & $\mathbf{2.57 \pm 0.20}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
----
+Honestly reporting Table~\ref{tab:ml_ablation}: on the engineered 16D tabular features, **Random Forest** achieves the highest accuracy ($98.67\%$) and lowest SOH MAE ($2.57\%$). While MultiBranchFusionNet improves classification over unimodal thermal sensing ($94.11\%$ vs $80.33\%$), its SOH regression MAE ($6.92\%$) is worse than Thermal Only ($4.05\%$) and Random Forest ($2.57\%$). Consequently, Random Forest (or the $5.84\,\text{KB}$ Int8 Edge Student for MCU memory constraints) is preferred for deployment.
 
-\section{Conclusion}
+\subsection{Public Dataset Validation: NASA PCoE Cell B0005}
+To validate electrical and thermal SOH estimation on real physical battery data, the Random Forest regressor was evaluated across all 168 physical discharge cycles of **NASA PCoE Cell B0005** (\texttt{data/public\_benchmarks/nasa\_b0005\_cycles.csv}) using 7 cycle features (duration, mean/min voltage, voltage drop, mean/max temperature, temperature rise), as shown in Table~\ref{tab:nasa_public_validation}.
+
+\input{../results/latex/table5_nasa_public_validation.tex}
+
+On 5-fold cross-validation, Random Forest achieves $0.32\%$ SOH MAE ($0.42\%$ RMSE, $R^2 = 0.9982$). Under strict chronological extrapolation (training on cycles 1--100 and predicting unseen future degradation on cycles 101--168), MAE is $6.49\%$ ($7.19\%$ RMSE), reflecting the known extrapolation boundary of tree ensembles outside training label ranges.
+
+\subsection{Simulated WLTP State Estimation & Active Balancing}
+Tables~\ref{tab:dual_ukf_results} and~\ref{tab:drive_cycle_benchmarks} report the computed simulation benchmarks on an 8S1P pack (one aged cell at $\text{SOH}=78\%$, seven cells at $98\%$).
+
+\input{../results/latex/table2_state_estimation.tex}
+\input{../results/latex/table3_drive_cycles.tex}
+
+On WLTP Class 3b, Multi-Rate Dual-UKF achieves $1.52\%$ SOC RMSE and $1.37\,\text{mV}$ $V_{\text{term}}$ RMSE (while estimating $R_0$ within $3.92\%$), compared to $1.34\%$ SOC RMSE ($2.70\,\text{mV}$) for a static 1RC EKF and $5.15\%$ for open-loop Coulomb counting. Active $1.8\,\text{A}$ shuttling extends WLTP runtime from $1592\,\text{s}$ to $1800\,\text{s}$ ($+27.7\%$ usable energy, $-78.7\%$ balancing heat waste) and extends US06 runtime from $188\,\text{s}$ to $600\,\text{s}$ ($+338.9\%$ usable energy, $-40.6\%$ heat waste).
+
+\subsection{Exploratory Simulation Modules (PINN, Tomography & Plating)}
+The trained 3D axisymmetric thermal PINN (150 Adam + 10 L-BFGS steps) converged to $\mathcal{L}_{\text{pde}} = 67.22$, $\mathcal{L}_{\text{robin}} = 6.65$, and $\mathcal{L}_{\text{data}} = 6.24$, predicting a core temperature of $32.98^\circ\text{C}$ versus $31.14^\circ\text{C}$ surface ($\Delta T = 1.84^\circ\text{C}$, MAE vs analytical reference $= 1.72^\circ\text{C}$). In 2D circular tomography simulation, SAFT localized the phantom centroid within $2.84\,\text{mm}$ and SART reconstructed velocity with $11.07\%$ $L_2$ error. In pre-puncture plating ablation (Table~\ref{tab:ablation_results}), Standard BMS ($V+T$) has $0\%$ pre-puncture recall ($50.0\%$ overall accuracy, $0.0$ cycles early lead), whereas DRT ($3.5$ cycles), CWI ($3.0$ cycles), and Trimodal Fusion ($3.1$ cycles) detect simulated plating prior to cycle-5 puncture.
+
+\input{../results/latex/table4_trimodal_ablation.tex}
+
+\section{Conclusion & Future Work}
 \label{sec:conclusion}
-This paper presented an autonomous, multi-modal physics-informed cyber-physical diagnostics and active rebalancing platform for second-life EV battery packs. By synthesizing 2.0~MHz circular ultrasonic wavefield tomography, an operando SPMe Butler-Volmer plating criterion, decoupled multi-rate Dual-UKF state estimation, and a 3D anisotropic thermal PINN with a quasi-resonant ZVS active balancing converter, the platform eliminates the blindspot for early lithium plating and resolves the weakest-cell capacity penalty.
-
-Empirical evaluations under standardized automotive drive cycles (WLTP Class 3b, US06, UDDS) confirm $+27.7\%$ to $+64.7\%$ usable energy recovery, $-78.7\%$ heat loss suppression, and 3.1-cycle advance warning of lithium plating with zero false alarms. Full numerical parity with an ASIL-D MATLAB/Simulink Digital Twin and sub-millisecond edge microcontroller execution substantiate the system's industrial viability for commercial EV battery repurposing and stationary energy storage.
+We designed and simulated a low-cost multi-modal battery diagnostic and active rebalancing proof of concept, verified across 130 automated software tests and evaluated on 168 physical discharge cycles of the public NASA PCoE B0005 dataset. Honest ablation shows that a 16-feature Random Forest ($98.67\%$ synthetic accuracy, $0.32\%$ 5-fold CV MAE on NASA B0005) outperforms the end-to-end neural FusionNet on tabular diagnostic features. Physical PCB fabrication (ESP32-S3 + 2x PZT-5A transducers) and experimental ultrasonic testing on real pouch cells are the primary next steps for future work.
 
 \bibliographystyle{IEEEtran}
 \bibliography{references}

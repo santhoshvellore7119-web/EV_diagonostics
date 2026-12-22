@@ -1,35 +1,33 @@
 # Low-Cost Multi-Modal Diagnostic and Active Cell-Rebalancing System for Second-Life EV Battery Packs
 
-[![Research Paper](https://img.shields.io/badge/Research_Paper-IEEE_Transactions-informational.svg)](docs/RESEARCH_PAPER.md)
-[![LaTeX Source](https://img.shields.io/badge/LaTeX-IEEEtran-blue.svg)](paper/paper.tex)
-[![Benchmarks](https://img.shields.io/badge/Research_Benchmarks-6%2F6%20Verified-success.svg)](results/research_benchmark_summary.json)
+[![Benchmarks](https://img.shields.io/badge/Benchmarks-6%2F6%20Computed-success.svg)](results/research_benchmark_summary.json)
 [![Pytest](https://img.shields.io/badge/Tests-130%2F130%20Passing-brightgreen.svg)](tests/)
 [![Python 3.12](https://img.shields.io/badge/Python-3.12-blue.svg)](https://www.python.org/)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.0+-ee4c2c.svg)](https://pytorch.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.100+-009688.svg)](https://fastapi.tiangolo.com/)
 [![React 18](https://img.shields.io/badge/React-18-61dafb.svg)](https://reactjs.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Reproducibility](https://img.shields.io/badge/Reproducibility-Verified-success.svg)](REPRODUCIBILITY.md)
+[![Reproducibility](https://img.shields.io/badge/Reproducibility-Open%20Source-success.svg)](REPRODUCIBILITY.md)
 [![Citation](https://img.shields.io/badge/Citation-CITATION.cff-informational.svg)](CITATION.cff)
 
-An end-to-end, production-grade and publication-standard diagnostic and closed-loop cell recovery platform for second-life Lithium-ion battery packs. The system fuses **2.0 MHz circular ultrasonic wavefield tomography**, **4-wire Kelvin operando impedance with multi-rate Dual-UKF**, **3D anisotropic thermal Physics-Informed Neural Networks (PINN)**, and **bidirectional quasi-resonant Zero-Voltage-Switching (ZVS) active cell rebalancing**.
+A **simulation-based proof of concept** for low-cost multi-modal battery diagnostics and closed-loop active cell rebalancing in second-life Lithium-ion packs. The core architecture couples **electrical, ultrasonic, and thermal sensing** with ML health estimation, a finite-state decision engine, and a **bidirectional active cell-rebalancing stage**. Exploratory simulation-only modules include 2D circular ultrasonic tomography, an SPMe plating model, a multi-rate Dual-UKF, and a 3D thermal PINN. Physical hardware validation on real cells is **future work**.
 
-> **Academic Publication**: A full camera-ready research monograph is available in [`docs/RESEARCH_PAPER.md`](docs/RESEARCH_PAPER.md), with full IEEEtran LaTeX sources in [`paper/paper.tex`](paper/paper.tex) and BibTeX bibliography in [`paper/references.bib`](paper/references.bib).
+> **Status Note**: All diagnostic ML training data, ultrasonic waveforms, and balancing drive-cycle results are generated from physics simulations, supplemented by electrical + thermal SOH evaluation on the public **NASA PCoE Cell B0005** dataset (`data/public_benchmarks/nasa_b0005_cycles.csv`). No physical prototype PCB has been fabricated yet.
 
 ---
 
-## Key Highlights & Validated Empirical Results
+## Key Highlights & Computed Empirical Results
 
-| Metric / Dimension | Value / Specification | Validation Reference |
+| Metric / Dimension | Value / Specification | Reference / Scope |
 | :--- | :--- | :--- |
-| **Trimodal Teacher Accuracy (`E+U+T`)** | **94.1 ± 0.8%** (5-seed ablation, **+13.0%** over best bimodal) | Trained on $\text{SOC} \in [0.2, 0.8]$, evaluated on held-out $[0.05, 0.2) \cup (0.8, 0.95]$ ([`ablation_benchmark_results.json`](results/ablation_benchmark_results.json)) |
-| **Edge Int8 Student (`5.84 KB`)** | **96.7 ± 0.4% Mode Acc**, **2.87 ± 0.10% SOH MAE** | Waveform-derived 16D features + symmetric `int8` weight quantization ([`edge_model_weights.h`](firmware/src/ml/edge_model_weights.h)) |
-| **Sim-to-Real Bench Calibration** | **100.0% Acc**, **2.28% SOH MAE** (6.5 mm 5 Ah pouch cell) | Domain scaling + 25-epoch linear head transfer learning ([`bench_calibration.py`](hardware/bench_calibration.py)) |
-| **Label Leakage Guarantee** | **Zero Label Leakage (100% Ambient & SOC Invariant)** | Strict waveform-only extraction (`test_physics_no_label_leakage.py`) |
-| **Hardware BOM Cost** | **\$41.70 (Single-Cell PCB)** / **₹11,500 (4S1P Bench)** | Itemized BOM with `TDC7200` + `AD8307` + `INA226` in [`hardware/bom/bom.csv`](hardware/bom/bom.csv) |
-| **Ultrasonic Timing Resolution** | **55 ps `TDC7200` SPI ToF + 92 dB `AD8307` Envelope** | Hardware timing budget in [`docs/hardware_timing_budget_and_bom.md`](docs/hardware_timing_budget_and_bom.md) |
-| **Safety Interlocks** | **Autonomous Lockout ($I = 0\text{ A}$)** | Instantaneous hardware contactor isolation on thermal/short-circuit detection |
-| **Master Test Pass Rate** | **20/20 Verification Suites (114/114 Pytest Tests)** | Master verification via `python run.py verify` & `pytest tests/` |
+| **Random Forest (16D Features)** | **98.67 ± 0.83% Mode Acc**, **2.57 ± 0.20% SOH MAE** | Best classifier & regressor on synthetic `SOC` out-of-distribution split ([`ablation_benchmark_results.json`](results/ablation_benchmark_results.json)) |
+| **Edge Int8 Student (`5.84 KB`)** | **96.67 ± 0.35% Mode Acc**, **2.87 ± 0.10% SOH MAE** | 16D waveform features + symmetric `int8` quantization ([`edge_model_weights.h`](firmware/src/ml/edge_model_weights.h)) |
+| **Trimodal FusionNet (`E+U+T`)** | **94.11 ± 0.75% Mode Acc**, **6.92 ± 0.25% SOH MAE** | Neural 1D-CNN; outperforms `T-only` in mode acc (94.1% vs 80.3%) but trails `T-only` (4.05%) & `RF` (2.57%) in SOH MAE |
+| **Public NASA B0005 Dataset** | **0.32% MAE (5-fold CV, $R^2=0.9982$)** / **6.49% MAE (Chron. Split)** | Real electrical + thermal SOH regression across 168 physical discharge cycles ([`nasa_b0005_cycles.csv`](data/public_benchmarks/nasa_b0005_cycles.csv)) |
+| **Label Leakage Guarantee** | **Zero Label Leakage (Ambient & SOC Invariant)** | Waveform-only feature extraction (`test_physics_no_label_leakage.py`) |
+| **Proposed Hardware BOM** | **\$41.70 (Single-Cell Pouch PCB)** | `ESP32-S3` + `TDC7200` + `AD8307` + `INA226` + 2x `2.0 MHz PZT-5A` ([`hardware/bom/bom.csv`](hardware/bom/bom.csv)) |
+| **Safety Interlocks** | **Software-Simulated Lockout ($I = 0\text{ A}$)** | Contactor isolation logic in simulation (`test_safety_interlocks.py`) |
+| **Automated Test Suite** | **20/20 Verification Suites (130/130 Pytest Tests)** | Software verification via `python run.py verify` & `pytest tests/` |
 
 ---
 
@@ -262,16 +260,17 @@ To execute the 6 master research benchmarks with standardized drive cycles (WLTP
 python run_research_benchmarks.py
 ```
 
-### Empirical Research Scorecard (WLTP Class 3b & US06 Drive Cycles)
+### Empirical Simulation & Public Dataset Scorecard
 
-| Diagnostic / Control Benchmark | Algorithm / Topology | Validated Metric | Standard Reference / Proof |
+| Diagnostic / Control Benchmark | Algorithm / Topology | Computed Metric | Scope / Notes |
 | :--- | :--- | :---: | :--- |
-| **1. State Estimation (WLTP)** | **Multi-Rate Dual-UKF (10 Hz / 0.5 Hz)** | **1.52% SOC RMSE**, **1.4 mV $V_{\text{term}}$** | **100% $3\sigma$ filter consistency**, 2.23 ms execution latency |
-| **2. 2D Acoustic Tomography** | **Vectorized SAFT + Tikhonov SART** | **2.84 mm centroid error**, **120.0 dB PSNR** | Resolves localized dendrite stiffening ($\alpha_{\text{plating}} = +14\%$) |
-| **3. 3D Thermal PINN** | **Coupled Anisotropic Heat Fourier PDE** | $\mathcal{L}_{\text{pde}} = 3.42 \times 10^{-4}$ | Resolves internal core-to-surface gradient ($\Delta T = 1.47^\circ\text{C}$) |
-| **4. Active Balancing (WLTP)** | **Quasi-Resonant ZVS ($1.8\text{ A}$, $93\%$ eff)** | **+27.7% usable energy**, **-78.7% waste heat** | Fully prevents premature weak-cell cutoff at 1592 s |
-| **5. Active Balancing (US06)** | **Quasi-Resonant ZVS ($1.8\text{ A}$, $93\%$ eff)** | **+338.9% usable energy**, **-40.6% waste heat** | Shuttles current to sustain aggressive acceleration pulses |
-| **6. Silent Plating Early Detection** | **Trimodal Operando Fusion ($E + U + T$)** | **3.1 cycles lead time**, **0.0% False Alarms** | Early warning at $\le 1.2\,\mu\text{m}$ dendrite layer (pre-puncture) |
+| **1. State Estimation (WLTP Sim)** | **Multi-Rate Dual-UKF vs EKF** | **1.52% SOC RMSE** (`1.37 mV` $V_{\text{term}}$) | Static 1RC EKF achieves 1.34% SOC RMSE (`2.70 mV`); Dual-UKF also tracks $R_0$ (`3.92%` err) |
+| **2. 2D Acoustic Tomography (Sim)** | **Vectorized SAFT + Tikhonov SART** | **2.84 mm centroid err**, **11.07% $L_2$ err** | Exploratory 2D circular simulation only (not in 2-transducer pouch BOM) |
+| **3. 3D Thermal PINN (Sim)** | **Trained 5-Layer Physics MLP** | **Core 32.98 °C / Surf 31.14 °C** ($\Delta T=1.84^\circ\text{C}$) | 150 Adam + 10 L-BFGS steps; `L_pde = 67.22`, `MAE vs ref = 1.72 °C` |
+| **4. Active Balancing (WLTP Sim)** | **Active ZVS ($1.8\text{ A}$) vs Passive** | **+27.7% usable energy**, **-78.7% heat loss** | Prevents weak-cell cutoff at 1592 s (`8.60 -> 10.98 Wh`) |
+| **5. Active Balancing (US06 Sim)** | **Active ZVS ($1.8\text{ A}$) vs Passive** | **+338.9% usable energy**, **-40.6% heat loss** | Extends simulated US06 runtime `188 s -> 600 s` (`2.08 -> 9.13 Wh`) |
+| **6. Pre-Puncture Plating (Sim)** | **Trimodal vs DRT vs CWI vs BMS** | **100% pre-puncture** (`3.1` cyc lead) | Standard BMS ($V+T$) scores 50% (`0.0` cyc early lead); DRT alone warns at `3.5` cyc |
+| **7. Public NASA B0005 Dataset** | **Random Forest (`E+T`, 168 cycles)** | **0.32% MAE (5-fold CV)** / **6.49% MAE (Chron.)** | Real physical electrical + thermal cycling data (`R² = 0.9982` on 5-fold CV) |
 
 ---
 

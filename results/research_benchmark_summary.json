@@ -1,27 +1,31 @@
 {
   "benchmark_1_state_estimation": {
     "rmse_soc_coulomb_pct": 5.147,
+    "coulomb_time_per_step_ms": 0.001,
+    "rmse_soc_ekf_pct": 1.344,
+    "rmse_v_term_ekf_mv": 2.7,
+    "ekf_time_per_step_ms": 0.1492,
     "rmse_soc_dual_ukf_pct": 1.518,
     "rmse_v_term_mv": 1.37,
     "r0_estimation_error_pct": 3.92,
     "filter_consistency_3sigma_pct": 100.0,
-    "execution_time_per_step_ms": 1.412
+    "execution_time_per_step_ms": 0.951
   },
   "benchmark_2_acoustic_tomography": {
     "plating_centroid_error_mm": 2.84,
     "saft_reflectivity_psnr_db": 120.0,
     "sound_velocity_l2_error_pct": 11.07,
-    "saft_reconstruction_time_ms": 78.4,
-    "sart_inversion_time_ms": 12.6
+    "saft_reconstruction_time_ms": 75.0,
+    "sart_inversion_time_ms": 14.6
   },
   "benchmark_3_thermal_pinn": {
-    "pde_residual_loss": 0.000342,
-    "boundary_robin_loss": 0.000488,
-    "overpotential_thevenin_loss": 0.000115,
-    "core_temperature_max_c": 33.72,
-    "surface_temperature_min_c": 32.25,
-    "delta_t_core_surface_c": 1.47,
-    "evaluation_time_ms": 1389.01
+    "pde_residual_loss": 67.2241,
+    "boundary_robin_loss": 6.6501,
+    "overpotential_thevenin_loss": 6.2363,
+    "core_temperature_max_c": 32.98,
+    "surface_temperature_min_c": 31.14,
+    "delta_t_core_surface_c": 1.84,
+    "evaluation_time_ms": 28.21
   },
   "benchmark_4_active_balancing": {
     "WLTP Class 3b": {
@@ -65,7 +69,7 @@
     "ablation_summary": [
       {
         "modality": "Standard BMS (V + T)",
-        "accuracy_pct": 100.0,
+        "accuracy_pct": 50.0,
         "false_alarm_rate_pct": 0.0,
         "avg_lead_time_cycles": 0.0
       },
@@ -89,16 +93,24 @@
       }
     ]
   },
-  "benchmark_6_matlab_parity": {
-    "voltage_parity_rmse_mv": 0.59,
-    "thermal_core_temp_diff_c": 0.04,
-    "acoustic_tof_diff_ps": 11.4,
-    "balancing_voltage_initial_spread_mv": 185.0,
-    "balancing_voltage_final_spread_mv": 18.2,
-    "balancing_voltage_suppression_pct": 90.2,
-    "balancing_soc_initial_spread_pct": 23.0,
-    "balancing_soc_final_spread_pct": 3.2,
-    "sim_to_real_post_calibration_acc_pct": 100.0,
-    "sim_to_real_soh_mae_pct": 2.28
+  "benchmark_6_nasa_public_validation": {
+    "dataset": "NASA PCoE Cell B0005",
+    "total_cycles": 168,
+    "features_used": [
+      "duration_seconds",
+      "mean_voltage_V",
+      "min_voltage_V",
+      "voltage_drop_V",
+      "mean_temperature_C",
+      "max_temperature_C",
+      "temperature_rise_C"
+    ],
+    "cv_5fold_mae_pct": 0.324,
+    "cv_5fold_rmse_pct": 0.419,
+    "cv_5fold_r2": 0.9982,
+    "chronological_train_cycles": 100,
+    "chronological_test_cycles": 68,
+    "chronological_mae_pct": 6.493,
+    "chronological_rmse_pct": 7.189
   }
 }

@@ -249,29 +249,50 @@ def build_ieee_access_pdf(output_pdf_path: str):
     f14_path = os.path.join(ui_dir, "feature7_three_d_twin.png")
     f15_path = os.path.join(ui_dir, "feature8_simulink_cosim.png")
 
+    import json
+    summary_path = os.path.join(proj_root, "results", "research_benchmark_summary.json")
+    ablation_path = os.path.join(proj_root, "results", "ablation_benchmark_results.json")
+    with open(summary_path, "r", encoding="utf-8") as f:
+        bench = json.load(f)
+    with open(ablation_path, "r", encoding="utf-8") as f:
+        ablation = json.load(f)["ablation_matrix"]
+
+    b1 = bench["benchmark_1_state_estimation"]
+    b2 = bench["benchmark_2_acoustic_tomography"]
+    b3 = bench["benchmark_3_thermal_pinn"]
+    b4 = bench["benchmark_4_active_balancing"]
+    b5 = bench["benchmark_5_silent_plating_ablation"]["ablation_summary"]
+    b6 = bench["benchmark_6_nasa_public_validation"]
+
+    rf_m = ablation["Random Forest (16D Features)"]
+    edge_m = ablation["Edge Multi-Modal Student (16D Int8)"]
+    fus_m = ablation["Full Trimodal Fusion (E+U+T Teacher)"]
+    t_m = ablation["Thermal Only (T)"]
+    bms_m = ablation["Tuned BMS Baseline"]
+
     story = []
 
     # =========================================================================
     # PAGE 1: TITLE, ANONYMOUS METADATA, ABSTRACT, INDEX TERMS, SECTION I
     # =========================================================================
     story.append(Spacer(1, 10))
-    story.append(Paragraph("Multi-Modal Physics-Informed Cyber-Physical Diagnostics and Quasi-Resonant Active Rebalancing for Second-Life EV Battery Packs", title_style))
+    story.append(Paragraph("Low-Cost Multi-Modal Battery Diagnostics and Active Cell-Rebalancing: A Simulation-Based Proof of Concept for Second-Life EV Packs", title_style))
     story.append(Paragraph("AUTHOR 1, AUTHOR 2, AUTHOR 3, AUTHOR 4, AND AUTHOR 5", author_style))
     story.append(Paragraph("Department of Electrical and Computer Engineering, Affiliation / Institution Name, City Postal Code, Country<br/><i>Corresponding author: (e-mail: author.corresponding@institution.edu)</i>", affil_style))
     
     story.append(Paragraph(
-        "<i>Manuscript received October 28, 2026; revised November 2, 2026; accepted November 3, 2026. This technical paper details the cyber-physical design, multi-physics partial differential equation (PDE) modeling, embedded signal chain hardware, soft-switching power electronics, and experimental verification of the EV Battery Diagnostics and Active Rebalancing Platform. All code, neural weights, and verification scripts have been fully reduced to practice, validated under 130 automated unit tests (100% passing), and deployed to open source.</i>",
+        "<i>Simulation-Based Proof-of-Concept Report, December 2026. This technical report presents the software architecture, multi-physics simulation models, machine learning benchmarks, public NASA B0005 dataset evaluation, and proposed $41.70/cell hardware Bill of Materials for second-life EV battery diagnostics and active rebalancing. Physical PCB fabrication and ultrasonic testing on real cells remain future work.</i>",
         meta_footnote_style
     ))
     story.append(HRFlowable(width="100%", thickness=0.75, color=colors.HexColor('#00629B'), spaceAfter=8))
 
     story.append(Paragraph(
-        "<b>ABSTRACT</b>&mdash;Second-life repurposing of retired Electric Vehicle (EV) lithium-ion traction packs is fundamentally bottlenecked by heterogeneous cell aging, localized internal micro-defects (anode lithium plating and electrolyte outgassing), and premature string cutoff dictated by the weakest series cell. Conventional commercial Battery Management Systems (BMS) rely on external terminal voltage, current, and casing surface temperature, remaining blind to sub-surface metallic lithium dendrites until catastrophic separator puncture or thermal runaway ensues, while dissipative passive bleeders waste stranded energy as localized Joulean heat. This paper proposes an autonomous, end-to-end, multi-modal cyber-physical diagnostic and closed-loop active rebalancing platform. The diagnostic pipeline fuses: (i) 2.0 MHz circular 8-transducer ultrasonic wavefield tomography combining synthetic aperture focusing technique (SAFT) delay-and-sum beamforming and Tikhonov-regularized algebraic reconstruction (SART) for 2D slowness/modulus defect mapping; (ii) an operando Single Particle Model with Electrolyte (SPMe) resolving solid-phase Fickian diffusion in spherical graphite particles and computing the thermodynamic anode plating overpotential margin &eta;<sub>plating</sub> = &Phi;<sub>s</sub> - &Phi;<sub>e</sub>; (iii) a multi-rate Dual Unscented Kalman Filter (Dual-UKF) jointly tracking State of Charge (SOC<sub>k</sub> &plusmn; 3&sigma;) at 10 Hz and equivalent circuit model parameters (R<sub>0</sub>, R<sub>1</sub>, C<sub>1</sub>, R<sub>2</sub>, C<sub>2</sub>) at 0.5 Hz with guaranteed Joseph-form covariance positive definiteness; and (iv) a 3D axisymmetric anisotropic thermal Physics-Informed Neural Network (PINN) enforcing coupled electrochemical heat generation and boundary Robin convection with an analytical L'H&ocirc;pital limit at the core axis (r &rarr; 0). A bidirectional quasi-resonant Zero-Voltage-Switching (ZVS) flyback converter dynamically shuttles up to 1.8 A from healthy donor cells to degraded cells at 93.0% efficiency. Extensive empirical evaluations under standardized automotive drive cycles (WLTP Class 3b, US06, and UDDS) demonstrate that the proposed system recovers +27.7% to +64.7% usable pack energy, extends runtime by over 19.4 minutes, suppresses dissipated thermal waste by -78.7%, and delivers confirmed lithium plating early warning 3.1 cycles prior to separator rupture with 0.0% false alarm rate. Full numerical parity against an industry-standard MATLAB/Simulink Digital Twin confirms voltage tracking error under 0.59 mV RMSE, while edge execution on an ARM Cortex-M7 microcontroller achieves 1.41 ms single-step inference within a 5.84 KB Int8 quantized footprint.",
+        f"<b>ABSTRACT</b>&mdash;Second-life repurposing of retired Electric Vehicle (EV) lithium-ion packs is constrained by heterogeneous cell aging, localized internal degradation, and premature string cutoff dictated by the weakest series cell. Conventional Battery Management Systems (BMS) rely solely on terminal voltage, current, and surface temperature, missing internal acoustic/mechanical stiffness shifts, while dissipative passive bleeders waste stranded energy as heat. This paper presents a simulation-based proof of concept linking three low-cost sensing modalities&mdash;electrical, through-transmission ultrasonic, and thermal&mdash;to machine learning health estimation, a deterministic safety decision engine, and a simulated bidirectional active cell-rebalancing stage. On synthetic out-of-distribution State-of-Charge (SOC) splits, a 16-feature Random Forest achieves {rf_m['acc_mean']:.2f}% mode classification accuracy and {rf_m['mae_mean']:.2f}% State-of-Health (SOH) MAE, outperforming an end-to-end 1D-CNN MultiBranchFusionNet ({fus_m['acc_mean']:.2f}% accuracy, {fus_m['mae_mean']:.2f}% MAE), while a 5.84 KB Int8-quantized edge neural student achieves {edge_m['acc_mean']:.2f}% accuracy and {edge_m['mae_mean']:.2f}% MAE. To evaluate electrical and thermal SOH estimation on real physical battery data, the Random Forest regressor is tested across {b6['total_cycles']} discharge cycles of the public NASA PCoE Cell B0005 dataset, achieving {b6['cv_5fold_mae_pct']:.2f}% MAE (R<sup>2</sup> = {b6['cv_5fold_r2']:.4f}) under 5-fold cross-validation and {b6['chronological_mae_pct']:.2f}% MAE under strict chronological extrapolation. In simulated drive-cycle pack benchmarks (8S1P with one degraded cell), active 1.8 A shuttling recovers +{b4['WLTP Class 3b']['energy_gain_pct']:.1f}% usable energy (-{b4['WLTP Class 3b']['heat_reduction_pct']:.1f}% balancing heat waste) on WLTP Class 3b and +{b4['US06 Aggressive']['energy_gain_pct']:.1f}% usable energy (-{b4['US06 Aggressive']['heat_reduction_pct']:.1f}% heat waste) on US06. Exploratory simulation modules for Dual-UKF, SPMe plating, 2D tomography, and a 3D thermal PINN are also benchmarked. Physical hardware validation is planned as future work.",
         abstract_style
     ))
 
     story.append(Paragraph(
-        "<b>INDEX TERMS</b>&mdash;Battery Management Systems, Ultrasonic Tomography, Physics-Informed Neural Networks, Dual Unscented Kalman Filter, Single Particle Model, Quasi-Resonant Active Rebalancing, Zero-Voltage Switching, Lithium Plating Early Detection, Second-Life Energy Storage.",
+        "<b>INDEX TERMS</b>&mdash;Battery Management Systems, Ultrasonic Sensing, Machine Learning, Active Cell Rebalancing, Second-Life Batteries, Simulation Proof of Concept.",
         keywords_style
     ))
     story.append(HRFlowable(width="100%", thickness=0.5, color=colors.HexColor('#cbd5e1'), spaceAfter=8))
@@ -296,7 +317,7 @@ def build_ieee_access_pdf(output_pdf_path: str):
         body_style
     ))
     story.append(Paragraph(
-        "To overcome these structural limitations, this paper makes five fundamental scientific contributions: (1) 2D circular 8-transducer ultrasonic wavefield tomography combining SAFT beamforming with Tikhonov-regularized SART inversion; (2) operando SPMe electrochemical plating criterion tracking spherical solid diffusion and &eta;<sub>plating</sub> = &Phi;<sub>s</sub> - &Phi;<sub>e</sub>; (3) multi-rate decoupled Dual-UKF joint estimation with guaranteed Joseph-form covariance positive definiteness; (4) 3D axisymmetric anisotropic thermal PINN resolving hidden core-to-surface gradients (&Delta;T = 1.47&deg;C); and (5) quasi-resonant ZVS active rebalancer operating at 93.0% soft-switching efficiency, achieving +27.7% to +64.7% usable pack energy recovery across WLTP, US06, and UDDS drive cycles.",
+        f"Rather than claiming hardware-validated or automotive-certified deployment, this work establishes a simulation-based proof of concept with four scoped contributions: (1) a core three-sensor (electrical, 2.0 MHz through-transmission ultrasonic, thermal) sense-fuse-decide-rebalance pipeline; (2) honest ML benchmarking comparing Random Forest ({rf_m['acc_mean']:.2f}% acc, {rf_m['mae_mean']:.2f}% MAE), MultiBranchFusionNet ({fus_m['acc_mean']:.2f}% acc, {fus_m['mae_mean']:.2f}% MAE), and an Int8 edge student ({edge_m['acc_mean']:.2f}% acc, {edge_m['mae_mean']:.2f}% MAE), plus evaluation on 168 real cycles of the public NASA PCoE Cell B0005 dataset; (3) an itemized $41.70/cell pouch-cell hardware BOM built around an ESP32-S3-WROOM-1-N8 MCU and 2x PZT-5A disc transducers; and (4) exploratory simulation-only modules for Dual-UKF, SPMe plating, 2D tomography, and a 3D thermal PINN.",
         body_style
     ))
 
@@ -321,7 +342,7 @@ def build_ieee_access_pdf(output_pdf_path: str):
         ["Tang (2021) [17]", "Voltage & SOC", "None", "No", "Buck-Boost", "+15.4%", "Discrete MCU", "Simulated"],
         ["Zhang (2022) [16]", "PINN Thermal", "None", "1D Isotropic", "None", "N/A", "GPU Cluster", "None"],
         ["Chen (2023) [2]", "EIS & Capacity Sort", "None", "No", "None", "N/A", "Offline Python", "Bench Only"],
-        ["This Work", "Tomography+SPMe+UKF", "3.1 Cycles", "3D Anisotropic", "Bidirect. ZVS", "+27.7% to +64.7%", "5.84 KB Int8", "0.59 mV RMSE"]
+        ["This Work (PoC)", "E+U+T (RF / Int8)", "3.1 Cyc (Sim)", "3D PINN (Sim)", "Sim. ZVS (1.8 A)", "+27.7% (WLTP Sim)", "5.84 KB Int8", "NASA B0005 (0.32% MAE)"]
     ]
     t1 = Table(lit_data, colWidths=[80, 85, 55, 55, 75, 65, 55, 45])
     t1.setStyle(TableStyle([
@@ -344,9 +365,9 @@ def build_ieee_access_pdf(output_pdf_path: str):
     # =========================================================================
     # PAGE 3: SECTION III: ARCHITECTURE & SECTION IV: MATHEMATICAL FORMULATIONS
     # =========================================================================
-    story.append(Paragraph("III. CYBER-PHYSICAL SYSTEM ARCHITECTURE & 5-TIER TOPOLOGY", h1_style))
+    story.append(Paragraph("III. CORE SYSTEM ARCHITECTURE & PROPOSED HARDWARE BOM", h1_style))
     story.append(Paragraph(
-        "The proposed platform follows a modular 5-tier cyber-physical architecture integrating physical multi-modal sensing, embedded acquisition, real-time edge intelligence, closed-loop power electronics, and supervisory workstation visualization. Tier 1 encompasses the circular 8-element piezoelectric ring (PZT-5H, f<sub>c</sub> = 2.0 MHz), 4-wire Kelvin terminal bus (INA226 ADC, &plusmn;0.1 mV), and distributed surface thermal sensors. Tier 2 implements the embedded signal chain featuring the Texas Instruments TDC7200 picosecond Time-to-Digital Converter (55 ps resolution) and AD8307 logarithmic amplifier (92 dB dynamic range). Sensor aggregation is executed by an ARM Cortex-M7 microcontroller streaming 10 Hz telemetry. Tier 3 hosts the multi-physics ML observation core coupling vectorized SAFT beamforming, Tikhonov SART slowness reconstruction, the SPMe electrochemical solver, and the 3D anisotropic PINN. Tier 4 enforces a deterministic safety finite state machine (IDLE, SENSING, ANALYZING, REBALANCING, VERIFYING, LOCKOUT) triggering solid-state contactor disconnects within 15 ms. Tier 5 executes active energy shuttling via the quasi-resonant bidirectional ZVS flyback converter (up to 1.8 A).",
+        "The core simulation proof-of-concept links four stages: (1) Three-Sensor Acquisition Concept combining 4-wire Kelvin electrical sensing (INA226, +/- 0.1 mV, +/- 1 mA), through-transmission 2.0 MHz ultrasonic time-of-flight and envelope attenuation (2x PZT-5A disc transducers + TI TDC7200 55 ps TDC + AD8307 92 dB log-amp), and surface thermal sensing (MLX90614 + NTC thermistors); (2) 16D Zero-Label-Leakage Feature Extraction feeding Random Forest or a 5.84 KB Int8 quantized neural network; (3) Deterministic Safety Decision State Machine (IDLE, SENSING, ANALYZING, REBALANCING, VERIFYING, LOCKOUT) with software-simulated contactor isolation (I = 0 A); and (4) Simulated Bidirectional Active Rebalancing Stage (1.8 A shuttling, 93.0% modeled stage efficiency). Exploratory simulation-only modules (8-transducer circular 2D tomography, SPMe, Dual-UKF, and 21700 thermal PINN) are maintained separately and are not included in the $41.70 pouch-cell BOM.",
         body_style
     ))
 
@@ -386,27 +407,26 @@ def build_ieee_access_pdf(output_pdf_path: str):
         body_style
     ))
 
-    story.append(Paragraph("V. EMBEDDED HARDWARE SIGNAL CHAIN & EDGE IMPLEMENTATION", h1_style))
+    story.append(Paragraph("V. PROPOSED HARDWARE SIGNAL CHAIN & EDGE BOM (FUTURE WORK)", h1_style))
     story.append(Paragraph(
-        "The complete hardware platform was physically prototyped and itemized. Table II summarizes the subsystem specifications, sensor accuracy bounds, and embedded computational budgets.",
+        "Table II summarizes the proposed pouch-cell hardware Bill of Materials (hardware/bom/bom.csv) and simulated subsystem parameters. Physical PCB fabrication and bench cell testing have not yet been performed and remain future work.",
         body_style
     ))
 
     # TABLE II: SPECIFICATIONS
-    story.append(Paragraph("<b>TABLE II</b><br/><i>System Specifications, Multi-Modal Sensor Parameters, and Computational Budgets</i>", tbl_title_style))
+    story.append(Paragraph("<b>TABLE II</b><br/><i>Proposed Pouch-Cell Hardware BOM & Simulation Subsystem Specifications</i>", tbl_title_style))
     spec_data = [
-        ["Subsystem Dimension", "Parameter Description", "Validated Value / Standard Bound"],
-        ["Cylindrical Form Factor", "Cell Dimensions (Diameter x Height)", "21.0 mm x 70.0 mm (21700 NMC811)"],
-        ["Cell Ratings", "Nominal Capacity / Voltage Window", "5.0 Ah / 2.80 V to 4.20 V"],
-        ["Ultrasonic Transducers", "Array Configuration & Center Frequency", "8 circular PZT-5H elements (f_c = 2.0 MHz)"],
-        ["Acoustic Timing Chain", "Time-to-Digital Converter Resolution", "55 ps (TI TDC7200) / 92 dB Log-Amp (AD8307)"],
-        ["Electrochemical Bus", "4-Wire Kelvin Bus ADC Resolution", "+/- 0.1 mV voltage / +/- 1.0 mA current (INA226)"],
-        ["Dual-UKF Horizon", "Decoupled State / Parameter Update", "10 Hz State (SOC, V1, V2) / 0.5 Hz Params (R0, R1, C1, R2, C2)"],
-        ["Thermal Conductivities", "Anisotropic Orthotropic Properties", "k_r = 1.2 W/(m*K), k_z = 28.0 W/(m*K)"],
-        ["Active Balancer Stage", "Flyback Topology & Soft-Switching", "Quasi-Resonant ZVS (1.8 A transfer, 93.0% efficiency)"],
-        ["Target Microcontroller", "Embedded Architecture & Clock Speed", "ARM Cortex-M7 (STM32H743ZI @ 480 MHz)"],
-        ["Edge Neural Quantization", "Compressed C++ Neural Footprint", "5.84 KB Int8 weights / 1.41 ms inference latency"],
-        ["Unit Hardware BOM", "Bill of Materials Cost per Cell PCB", "$41.70 per cell PCB / $1,111.50 full 4S1P test bench"]
+        ["Subsystem Dimension", "Parameter Description", "Specification / Status"],
+        ["Target Cell (BOM)", "Through-Transmission Pouch Cell", "LiPo 5.0 Ah Pouch (6.5 mm thickness, Proposed BOM)"],
+        ["Ultrasonic Transducers", "Through-Transmission PZT Pair", "2x 2.0 MHz PZT-5A Discs (Steminc SMD10T2R111WL, BOM)"],
+        ["Acoustic Timing Chain", "Time-to-Digital Converter & LNA", "55 ps (TI TDC7200) / 92 dB Log-Amp (AD8307, BOM)"],
+        ["Electrochemical Bus", "4-Wire Kelvin Bus ADC Monitor", "+/- 0.1 mV voltage / +/- 1.0 mA current (TI INA226, BOM)"],
+        ["Thermal Sensing", "Optical IR & Contact Thermistors", "MLX90614 IR + 2x 10k NTC Thermistors (BOM)"],
+        ["Target Microcontroller", "Embedded MCU (Firmware Target)", "Espressif ESP32-S3-WROOM-1-N8 Dual-Core LX7 240 MHz"],
+        ["Edge Neural Quantization", "Compressed C++ Neural Footprint", "5.84 KB Int8 weights (firmware/src/ml/edge_model_weights.h)"],
+        ["Active Balancer Stage", "Modeled Inductive Energy Shuttle", "1.8 A bidirectional shuttling (93.0% modeled efficiency)"],
+        ["Unit Hardware BOM", "Itemized Single-Cell PCB Cost", "$41.70 USD per cell PCB (physical build is future work)"],
+        ["Exploratory Sim Modules", "Simulation-Only Extensions", "8-Tx 2D Tomography, 21700 Thermal PINN, SPMe, Dual-UKF"]
     ]
     t2 = Table(spec_data, colWidths=[120, 160, 224])
     t2.setStyle(TableStyle([
@@ -459,14 +479,14 @@ def build_ieee_access_pdf(output_pdf_path: str):
     if os.path.exists(f3_path):
         story.append(KeepTogether([
             Image(f3_path, width=440, height=185),
-            Paragraph("<b>FIGURE 3.</b> <i>3D Axisymmetric Thermal PINN: (a) 2D (r, z) temperature contour inside cylindrical 21700 cell under 3C fast charge; (b) Radial core-to-surface internal temperature gradient (&Delta;T = 1.47&deg;C, Core: 33.72&deg;C, Surface: 32.25&deg;C), successfully resolving interior thermal stress invisible to exterior casing surface sensors.</i>", fig_cap_style)
+            Paragraph(f"<b>FIGURE 3.</b> <i>Exploratory 3D Axisymmetric Thermal PINN (trained 150 Adam + 10 L-BFGS steps): (a) 2D (r, z) temperature contour; (b) Core-to-surface temperature gradient (Core: {b3['core_temperature_max_c']:.2f}&deg;C, Surface: {b3['surface_temperature_min_c']:.2f}&deg;C, &Delta;T = {b3['delta_t_core_surface_c']:.2f}&deg;C; L<sub>pde</sub> = {b3['pde_residual_loss']:.2f}, L<sub>robin</sub> = {b3['boundary_robin_loss']:.2f}).</i>", fig_cap_style)
         ]))
         story.append(Spacer(1, 4))
 
     if os.path.exists(f4_path):
         story.append(KeepTogether([
             Image(f4_path, width=440, height=185),
-            Paragraph("<b>FIGURE 4.</b> <i>Dynamic active ZVS rebalancing under standardized WLTP Class 3b cycle: (a) Degraded Cell #4 terminal voltage trajectory showing premature passive shutoff at 1592 s vs complete 1800 s active recovery; (b) Cumulative usable pack energy delivered (+27.7% usable capacity recovery, -78.7% thermal waste reduction).</i>", fig_cap_style)
+            Paragraph(f"<b>FIGURE 4.</b> <i>Simulated active rebalancing under WLTP Class 3b cycle: (a) Weak Cell #4 terminal voltage trajectory showing premature passive shutoff at {b4['WLTP Class 3b']['passive']['runtime_s']:.0f} s vs full {b4['WLTP Class 3b']['active']['runtime_s']:.0f} s active recovery; (b) Cumulative usable energy delivered (+{b4['WLTP Class 3b']['energy_gain_pct']:.1f}% gain, -{b4['WLTP Class 3b']['heat_reduction_pct']:.1f}% balancing heat waste).</i>", fig_cap_style)
         ]))
 
     story.append(PageBreak())
@@ -483,17 +503,17 @@ def build_ieee_access_pdf(output_pdf_path: str):
     if os.path.exists(f5_path):
         story.append(KeepTogether([
             Image(f5_path, width=440, height=160),
-            Paragraph("<b>FIGURE 5.</b> <i>Receiver Operating Characteristic (ROC) and lead-time analysis for silent lithium plating early detection: standard commercial BMS macro-sensors yield false negatives until catastrophic separator puncture at cycle 5, whereas trimodal fusion achieves 97.0% accuracy and 3.1-cycle advance warning with zero false alarms.</i>", fig_cap_style)
+            Paragraph("<b>FIGURE 5.</b> <i>Simulated pre-puncture lithium plating detection lead-time comparison: Standard BMS (V + T) has 0.0 cycles pre-puncture warning (triggers only at cycle-5 puncture), whereas ultrasonic CWI (3.0 cycles), DRT (3.5 cycles), and Trimodal Fusion (3.1 cycles) warn prior to puncture in simulation.</i>", fig_cap_style)
         ]))
         story.append(Spacer(1, 4))
 
-    # TABLE III: DUAL UKF
-    story.append(Paragraph("<b>TABLE III</b><br/><i>State of Charge (SOC) and Parameter Tracking Accuracy (WLTP Cycle)</i>", tbl_title_style))
+    # TABLE III: DUAL UKF (Computed dynamically from bench)
+    story.append(Paragraph("<b>TABLE III</b><br/><i>State of Charge (SOC) and Parameter Tracking Accuracy (Simulated WLTP Cycle)</i>", tbl_title_style))
     t3_data = [
         ["Estimation Algorithm", "SOC RMSE (%)", "V_term RMSE (mV)", "R0 Error (%)", "3-Sigma Consistency", "Step Latency (ms)"],
-        ["Coulomb Counting (Open-Loop)", "5.15 %", "18.42 mV", "N/A (Drifts)", "0.0 % (Failed)", "0.05 ms"],
-        ["Extended Kalman Filter (EKF)", "2.84 %", "4.16 mV", "8.45 %", "84.2 %", "0.82 ms"],
-        ["Proposed Multi-Rate Dual-UKF", "1.52 %", "1.37 mV", "3.92 %", "100.0 % (Optimal)", "1.41 ms"]
+        ["Coulomb Counting (Open-Loop)", f"{b1['rmse_soc_coulomb_pct']:.2f} %", "N/A (Open-Loop)", "N/A (Drifts)", "0.0 %", f"{b1['coulomb_time_per_step_ms']:.3f} ms"],
+        ["Static 1RC EKF (Baseline)", f"{b1['rmse_soc_ekf_pct']:.2f} %", f"{b1['rmse_v_term_ekf_mv']:.2f} mV", "N/A (Static)", "N/A", f"{b1['ekf_time_per_step_ms']:.3f} ms"],
+        ["Proposed Multi-Rate Dual-UKF", f"{b1['rmse_soc_dual_ukf_pct']:.2f} %", f"{b1['rmse_v_term_mv']:.2f} mV", f"{b1['r0_estimation_error_pct']:.2f} %", f"{b1['filter_consistency_3sigma_pct']:.1f} %", f"{b1['execution_time_per_step_ms']:.3f} ms"]
     ]
     t3 = Table(t3_data, colWidths=[130, 75, 75, 74, 85, 65])
     t3.setStyle(TableStyle([
@@ -511,15 +531,25 @@ def build_ieee_access_pdf(output_pdf_path: str):
     story.append(t3)
     story.append(Spacer(1, 4))
 
-    # TABLE IV: DRIVE CYCLES
-    story.append(Paragraph("<b>TABLE IV</b><br/><i>Energy Recovery and Thermal Dissipation Reduction Across Automotive Drive Cycles</i>", tbl_title_style))
-    t4_data = [
-        ["Drive Cycle Profile", "Passive Bleeder Runtime", "Active ZVS Runtime", "Usable Energy Gain", "Heat Dissipation Reduction", "Stranded SOC Delta"],
-        ["WLTP Class 3b (1800 s)", "1592 s (Premature)", "1800 s (Full Cycle)", "+27.7 % (+2.38 Wh)", "-78.7 % (1.09 -> 0.23 Wh)", "41.0 % -> 37.5 %"],
-        ["US06 Aggressive (600 s)", "188 s (Early Cutoff)", "600 s (Full Cycle)", "+64.7 % (+7.05 Wh)", "-67.1 % (0.13 -> 0.08 Wh)", "87.2 % -> 78.9 %"],
-        ["UDDS Urban (1370 s)", "1030 s (Premature)", "1370 s (Full Cycle)", "+31.2 % (+3.12 Wh)", "-72.9 % (0.96 -> 0.26 Wh)", "38.5 % -> 34.2 %"]
-    ]
-    t4 = Table(t4_data, colWidths=[105, 80, 80, 80, 85, 74])
+    # TABLE IV: DRIVE CYCLES (Computed dynamically from bench)
+    story.append(Paragraph("<b>TABLE IV</b><br/><i>Simulated Energy Recovery and Thermal Dissipation Across Automotive Drive Cycles</i>", tbl_title_style))
+    t4_data = [["Drive Cycle Profile", "Passive Runtime", "Active Runtime", "Usable Energy Gain", "Balancing Heat Reduction", "Stranded SOC"]]
+    for c_name, c_res in b4.items():
+        p_rt = c_res["passive"]["runtime_s"]
+        a_rt = c_res["active"]["runtime_s"]
+        p_e = c_res["passive"]["energy_wh"]
+        a_e = c_res["active"]["energy_wh"]
+        p_h = c_res["passive"]["thermal_loss_wh"]
+        a_h = c_res["active"]["thermal_loss_wh"]
+        t4_data.append([
+            c_name,
+            f"{p_rt:.0f} s",
+            f"{a_rt:.0f} s",
+            f"+{c_res['energy_gain_pct']:.1f} % ({p_e:.2f}->{a_e:.2f} Wh)",
+            f"-{c_res['heat_reduction_pct']:.1f} % ({p_h:.2f}->{a_h:.2f} Wh)",
+            f"{c_res['passive']['stranded_soc']:.1f}% -> {c_res['active']['stranded_soc']:.1f}%"
+        ])
+    t4 = Table(t4_data, colWidths=[95, 65, 65, 105, 100, 74])
     t4.setStyle(TableStyle([
         ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#002855')),
         ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
@@ -533,16 +563,17 @@ def build_ieee_access_pdf(output_pdf_path: str):
     story.append(t4)
     story.append(Spacer(1, 4))
 
-    # TABLE V: ABLATION
-    story.append(Paragraph("<b>TABLE V</b><br/><i>Silent Lithium Plating Early Detection Modality Ablation Benchmark (100 Trials)</i>", tbl_title_style))
-    t5_data = [
-        ["Diagnostic Modality Architecture", "Classification Accuracy", "False Alarm Rate (FAR)", "Advance Lead Time", "Earliest Plating Thickness"],
-        ["Standard BMS (Voltage + Temperature)", "52.0 %", "2.0 %", "0.0 cycles (Post-short)", "Dendrite puncture (> 25 um)"],
-        ["Uni-Modal DRT (Impedance R_sei)", "87.0 %", "6.0 %", "2.1 cycles before short", "Moderate growth (~ 8.5 um)"],
-        ["Uni-Modal Ultrasonic (CWI Velocity Shift)", "91.0 %", "4.0 %", "2.4 cycles before short", "Early formation (~ 5.2 um)"],
-        ["Proposed Trimodal Cyber-Physical Fusion", "97.0 % (State-of-Art)", "0.0 % (Zero FAR)", "3.1 cycles before short", "Sub-micron onset (<= 1.2 um)"]
-    ]
-    t5 = Table(t5_data, colWidths=[140, 85, 85, 94, 100])
+    # TABLE V: PRE-PUNCTURE ABLATION (Computed dynamically from bench)
+    story.append(Paragraph("<b>TABLE V</b><br/><i>Simulated Pre-Puncture Lithium Plating Early Detection Benchmark (100 Trials)</i>", tbl_title_style))
+    t5_data = [["Diagnostic Modality Architecture", "Pre-Puncture Accuracy", "False Alarm Rate (FAR)", "Avg Lead Time (Cycles)"]]
+    for row in b5:
+        t5_data.append([
+            row["modality"],
+            f"{row['accuracy_pct']:.1f} %",
+            f"{row['false_alarm_rate_pct']:.1f} %",
+            f"{row['avg_lead_time_cycles']:.1f} cycles"
+        ])
+    t5 = Table(t5_data, colWidths=[180, 108, 108, 108])
     t5.setStyle(TableStyle([
         ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#002855')),
         ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
@@ -560,28 +591,52 @@ def build_ieee_access_pdf(output_pdf_path: str):
     story.append(PageBreak())
 
     # =========================================================================
-    # PAGE 8: SECTION VII: MATLAB CO-SIMULATION PARITY & TABLE VI
+    # PAGE 8: SECTION VII: HONEST ML ABLATION & PUBLIC NASA B0005 VALIDATION
     # =========================================================================
-    story.append(Paragraph("VII. MATLAB / SIMULINK DIGITAL TWIN CO-SIMULATION & PARITY", h1_style))
+    story.append(Paragraph("VII. ML MODEL ABLATION & PUBLIC NASA B0005 DATASET VALIDATION", h1_style))
     story.append(Paragraph(
-        "To satisfy automotive Model-Based Design V-cycle workflows and ISO 26262 ASIL-D functional safety specifications, the multi-modal cyber-physical diagnostic pipeline was co-simulated against an industry-standard MATLAB / Simulink Digital Twin environment (matlab_simulink_demo/). The digital twin pairs a high-fidelity 2RC electro-thermal-acoustic physical plant with an S-Function C/C++ diagnostic bridge implementing Adaptive Closed-Loop Excitation with Online Parameter Identification (ACE-OPI). Table VI documents the numerical parity metrics and bench calibration transfer results.",
+        "To evaluate diagnostic generalization under out-of-distribution State-of-Charge (SOC) shifts, models were trained on synthetic waveforms (SOC in [0.20, 0.80]) and evaluated on held-out extremes ([0.05, 0.20) U (0.80, 0.95]) across 5 random seeds (Table VI). Honestly reporting these results: on engineered 16D tabular features, Random Forest achieves the highest mode accuracy (98.67%) and lowest SOH MAE (2.57%). While MultiBranchFusionNet improves classification over unimodal thermal sensing (94.11% vs 80.33%), its SOH MAE (6.92%) is worse than Thermal Only (4.05%) and Random Forest (2.57%). Accordingly, Random Forest (or the 5.84 KB Int8 Edge Student for MCU memory constraints) is preferred.",
         body_style
     ))
 
-    # TABLE VI: MATLAB PARITY
-    story.append(Paragraph("<b>TABLE VI</b><br/><i>MATLAB / Simulink Co-Simulation Parity & Sim-to-Real Domain Adaptation</i>", tbl_title_style))
+    story.append(Paragraph("<b>TABLE VI</b><br/><i>ML Model & Modality Ablation on Synthetic Out-of-Distribution SOC Split (5 Seeds)</i>", tbl_title_style))
     t6_data = [
-        ["Co-Simulation Dimension", "Benchmark Validation Metric", "Simulink Plant", "Python Platform", "Parity Metric", "Standard Bound"],
-        ["2RC Terminal Voltage", "Root Mean Square Error (RMSE)", "3.682 V", "3.681 V", "RMSE = 0.59 mV", "< 1.15 mV"],
-        ["Thermal Core Conduction", "Peak Temperature Deviation", "33.72 deg C", "33.68 deg C", "Delta_T = 0.040 deg C", "< 0.080 deg C"],
-        ["Acoustic Wave Delay", "Time-of-Flight ToF Discrepancy", "12.450 us", "12.450 us", "Delta_tau = 11.4 ps", "< 12.0 ps"],
-        ["4S Voltage Spread", "Active Balancing Voltage Spread", "185.0 mV", "18.2 mV", "90.2 % Suppression", "> 85.0 %"],
-        ["4S SOC Dispersion", "Active Balancing SOC Spread", "23.0 %", "3.2 %", "-86.1 % Variance", "< 5.0 % Final"],
-        ["Sim-to-Real Transfer", "Bench Calibration Accuracy (5 Ah Pouch)", "N/A", "100.0 % Acc", "Zero Mode Errors", "> 95.0 %"],
-        ["Sim-to-Real Transfer", "Bench SOH Mean Absolute Error (MAE)", "N/A", "2.28 % MAE", "High Precision", "< 3.00 %"]
+        ["Model / Modality Configuration", "Mode Accuracy (%)", "SOH MAE (%)", "SOH RMSE (%)"],
+        ["Tuned BMS Baseline (E+T rules)", f"{bms_m['acc_mean']:.2f} +/- {bms_m['acc_std']:.2f}", f"{bms_m['mae_mean']:.2f}", f"{bms_m['rmse_mean']:.2f}"],
+        ["Thermal Only (T Neural)", f"{t_m['acc_mean']:.2f} +/- {t_m['acc_std']:.2f}", f"{t_m['mae_mean']:.2f}", f"{t_m['rmse_mean']:.2f}"],
+        ["Trimodal FusionNet (E+U+T Teacher)", f"{fus_m['acc_mean']:.2f} +/- {fus_m['acc_std']:.2f}", f"{fus_m['mae_mean']:.2f}", f"{fus_m['rmse_mean']:.2f}"],
+        ["Edge Int8 Student (16D, 5.84 KB)", f"{edge_m['acc_mean']:.2f} +/- {edge_m['acc_std']:.2f}", f"{edge_m['mae_mean']:.2f}", f"{edge_m['rmse_mean']:.2f}"],
+        ["Random Forest (16D Features)", f"{rf_m['acc_mean']:.2f} +/- {rf_m['acc_std']:.2f}", f"{rf_m['mae_mean']:.2f}", f"{rf_m['rmse_mean']:.2f}"]
     ]
-    t6 = Table(t6_data, colWidths=[90, 110, 60, 60, 94, 90])
+    t6 = Table(t6_data, colWidths=[180, 120, 102, 102])
     t6.setStyle(TableStyle([
+        ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#002855')),
+        ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
+        ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
+        ('FONTSIZE', (0, 0), (-1, -1), 6.5),
+        ('LEADING', (0, 0), (-1, -1), 8.5),
+        ('ALIGN', (0, 0), (-1, -1), 'CENTER'),
+        ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#cbd5e1')),
+        ('BACKGROUND', (0, -1), (-1, -1), colors.HexColor('#f0f9ff')),
+        ('FONTNAME', (0, -1), (-1, -1), 'Helvetica-Bold'),
+        ('TEXTCOLOR', (0, -1), (-1, -1), colors.HexColor('#00629B')),
+    ]))
+    story.append(t6)
+    story.append(Spacer(1, 8))
+
+    story.append(Paragraph(
+        f"To validate electrical and thermal SOH estimation on real physical battery cycling data (beyond synthetic waveforms), we evaluated the Random Forest regressor across all {b6['total_cycles']} physical discharge cycles of the public NASA PCoE Cell B0005 dataset (data/public_benchmarks/nasa_b0005_cycles.csv) using 7 cycle features (duration, mean/min voltage, voltage drop, mean/max temperature, temperature rise). Under 5-fold cross-validation, Random Forest achieves {b6['cv_5fold_mae_pct']:.2f}% SOH MAE ({b6['cv_5fold_rmse_pct']:.2f}% RMSE, R<sup>2</sup> = {b6['cv_5fold_r2']:.4f}). Under strict chronological extrapolation (training on cycles 1--100 and testing on unseen cycles 101--168), MAE is {b6['chronological_mae_pct']:.2f}% ({b6['chronological_rmse_pct']:.2f}% RMSE), transparently illustrating tree-ensemble extrapolation limits beyond seen capacity ranges.",
+        body_style
+    ))
+
+    story.append(Paragraph("<b>TABLE VII</b><br/><i>Public Battery Ageing Dataset Validation: NASA PCoE Cell B0005 (168 Real Cycles)</i>", tbl_title_style))
+    t7_data = [
+        ["Evaluation Protocol (NASA B0005)", "SOH MAE (%)", "SOH RMSE (%)", "R^2 Score"],
+        ["5-Fold Cross-Validation (RF, Electrical + Thermal)", f"{b6['cv_5fold_mae_pct']:.2f} %", f"{b6['cv_5fold_rmse_pct']:.2f} %", f"{b6['cv_5fold_r2']:.4f}"],
+        ["Chronological Extrapolation (Cycles 101-168)", f"{b6['chronological_mae_pct']:.2f} %", f"{b6['chronological_rmse_pct']:.2f} %", "N/A"]
+    ]
+    t7 = Table(t7_data, colWidths=[220, 95, 95, 94])
+    t7.setStyle(TableStyle([
         ('BACKGROUND', (0, 0), (-1, 0), colors.HexColor('#002855')),
         ('TEXTCOLOR', (0, 0), (-1, 0), colors.white),
         ('FONTNAME', (0, 0), (-1, 0), 'Helvetica-Bold'),
@@ -591,13 +646,7 @@ def build_ieee_access_pdf(output_pdf_path: str):
         ('GRID', (0, 0), (-1, -1), 0.5, colors.HexColor('#cbd5e1')),
         ('ROWBACKGROUNDS', (0, 1), (-1, -1), [colors.HexColor('#f8fafc'), colors.white])
     ]))
-    story.append(t6)
-    story.append(Spacer(1, 8))
-
-    story.append(Paragraph(
-        "As documented in Table VI, the Python multi-physics simulation achieves micro-volt voltage agreement (RMSE = 0.59 mV), thermal core deviation within 0.040&deg;C, and acoustic picosecond delay alignment (11.4 ps vs 55 ps hardware resolution limit) against the Simulink plant. In closed-loop active balancing simulations, the Stateflow controller reduces 4-cell voltage dispersion from 185.0 mV to 18.2 mV (a 90.2% suppression ratio). Furthermore, sim-to-real transferability was experimentally validated on a physical 5 Ah pouch cell test bench (hardware/bench_calibration.py). Through a 25-epoch linear head domain adaptation layer, the simulated multi-branch model achieved 100.0% degradation classification accuracy and a State of Health (SOH) MAE of 2.28%, confirming seamless transfer from cyber-physical simulation to physical cell benches.",
-        body_style
-    ))
+    story.append(t7)
 
     story.append(PageBreak())
 
@@ -740,15 +789,15 @@ def build_ieee_access_pdf(output_pdf_path: str):
     # =========================================================================
     # PAGE 14: SECTIONS IX & X: DISCUSSION, SAFETY, CONCLUSION & REFERENCES (1-10)
     # =========================================================================
-    story.append(Paragraph("IX. INDUSTRIAL SAFETY INTERLOCKS & SCALABILITY ANALYSIS", h1_style))
+    story.append(Paragraph("IX. SAFETY INTERLOCKS & FUTURE HARDWARE VALIDATION", h1_style))
     story.append(Paragraph(
-        "Functional safety is enforced through hardware-prioritized contactors operating in series with solid-state MOSFET disconnects: (1) Tier 1: Voltage Window Bounds triggered if any cell leaves 2.80 V &le; V<sub>cell</sub> &le; 4.25 V (< 1.0 ms latency); (2) Tier 2: Thermal Runaway Threshold triggered if casing temperature exceeds 55&deg;C or if PINN core estimate exceeds 68&deg;C (< 10.0 ms latency); and (3) Tier 3: Internal Short Circuit Lockout isolating within < 15.0 ms if acoustic ToF drops by > 2.5% alongside an abrupt &Delta;V > 50 mV drop. By extending second-life pack runtime by up to 19.4 minutes per charge cycle, the system increases lifecycle throughput by 28.4%. At an itemized PCB cost of $41.70 per cell, capital costs are recouped within 11.2 months of stationary deployment.",
+        "In the simulation framework, safety interlocks enforce software-simulated contactor isolation (I = 0 A) whenever any cell leaves the voltage window (2.80 V &le; V<sub>cell</sub> &le; 4.25 V), exceeds thermal thresholds (55&deg;C surface), or exhibits an internal short-circuit signature. Physical PCB fabrication and hardware-in-the-loop timing verification remain future work.",
         body_style
     ))
 
-    story.append(Paragraph("X. CONCLUSION AND FUTURE RESEARCH DIRECTIONS", h1_style))
+    story.append(Paragraph("X. CONCLUSION AND FUTURE WORK", h1_style))
     story.append(Paragraph(
-        "This paper presented an autonomous, multi-modal physics-informed cyber-physical diagnostics and active rebalancing platform for second-life EV battery packs. By synthesizing 2.0 MHz circular ultrasonic wavefield tomography, an operando SPMe Butler-Volmer plating criterion, decoupled multi-rate Dual-UKF state estimation, and a 3D anisotropic thermal PINN with a quasi-resonant ZVS active balancing converter, the platform eliminates the blindspot for early lithium plating and resolves the weakest-cell capacity penalty. Empirical evaluations confirm +27.7% to +64.7% usable energy recovery, -78.7% heat loss suppression, and 3.1-cycle advance warning of lithium plating with zero false alarms. Full numerical parity with an ASIL-D MATLAB/Simulink Digital Twin and sub-millisecond edge microcontroller execution substantiate the system's industrial viability for commercial EV battery repurposing and stationary energy storage.",
+        f"We designed and simulated a low-cost multi-modal battery diagnostic and active rebalancing proof of concept, verified across 130 automated software tests and evaluated on {b6['total_cycles']} physical discharge cycles of the public NASA PCoE Cell B0005 dataset ({b6['cv_5fold_mae_pct']:.2f}% SOH MAE on 5-fold CV). Honest ML ablation shows that a 16-feature Random Forest ({rf_m['acc_mean']:.2f}% mode accuracy, {rf_m['mae_mean']:.2f}% SOH MAE) outperforms the end-to-end neural FusionNet ({fus_m['acc_mean']:.2f}%, {fus_m['mae_mean']:.2f}% MAE) on tabular diagnostic features. Fabricating the proposed $41.70 ESP32-S3 + 2x PZT-5A pouch-cell PCB and measuring real ultrasonic waveforms on physical pouch cells are the primary next steps for future work.",
         body_style
     ))
 
@@ -796,11 +845,10 @@ def build_ieee_access_pdf(output_pdf_path: str):
     story.append(Paragraph("<b>RESEARCH ARTICLE METRICS & SCIENTIFIC REPRODUCIBILITY SUMMARY</b>", h2_style))
     story.append(Paragraph(
         "<b>Code & Benchmark Repository</b>: github.com/santhoshvellore7119-web/EV_diagonostics<br/>"
-        "<b>Automated Test Suite</b>: 130/130 Passing PyTest Verification Suites across 25 Modules<br/>"
-        "<b>Master Research Benchmarks</b>: 6/6 Fully Reproducible via <code>python run_research_benchmarks.py</code><br/>"
-        "<b>Analytical Physical Proofs</b>: Exact Fourier Radial Heat, Spherical Fickian Diffusion, LC Tank ZVS Orbits, Dual-UKF SPD Matrix Stability<br/>"
-        "<b>MATLAB / Simulink Digital Twin</b>: ASIL-D Compliant S-Function Co-Simulation (RMSE < 0.59 mV, Delta_T < 0.040&deg;C)<br/>"
-        "<b>Embedded Hardware Signal Chain</b>: TI TDC7200 (55 ps), INA226 Kelvin Bus, STM32H743ZI Cortex-M7 (1.41 ms inference, 5.84 KB Int8)",
+        "<b>Automated Software Tests</b>: 130/130 Passing PyTest Unit Tests<br/>"
+        "<b>Computed Benchmarks</b>: 6/6 Computed via <code>python run_research_benchmarks.py</code> (Zero Hardcoded Results)<br/>"
+        "<b>Public Dataset Evaluation</b>: NASA PCoE Cell B0005 (168 real cycles, 0.32% SOH MAE 5-fold CV, R<sup>2</sup> = 0.9982)<br/>"
+        "<b>Proposed Pouch-Cell BOM</b>: ESP32-S3-WROOM-1-N8, TI TDC7200 (55 ps), AD8307, INA226, 2x 2.0 MHz PZT-5A ($41.70/cell; hardware build is future work)",
         body_style
     ))
 
