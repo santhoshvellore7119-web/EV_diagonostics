@@ -439,8 +439,8 @@ def build_pdf_report(output_pdf_path: str):
         "(k<sub>z</sub> = 28.0 W/(m&middot;K)), whereas alternating polymer separators restrict radial dissipation (k<sub>r</sub> = 1.2 W/(m&middot;K)). "
         "Our Physics-Informed Neural Network (PINN) solves the cylindrical heat equation with coupled Bernardi heat generation (irreversible Joule "
         "plus reversible entropic heating) and Robin convective casing boundary conditions (-k<sub>r</sub> &part;<sub>r</sub>T = h(T - T<sub>amb</sub>)). "
-        "The neural network optimizes automatic differentiation gradients to converge to a PDE residual &lt; 3.42 &times; 10<sup>-4</sup>, "
-        "accurately capturing core-to-surface gradients (&Delta;T = 1.47&deg;C) without invasive internal sensors (Raissi et al., 2019).",
+        f"The neural network optimizes automatic differentiation gradients (L<sub>pde</sub> = {b3['pde_residual_loss']:.2f}, "
+        f"core-to-surface &Delta;T = {b3['delta_t_core_surface_c']:.2f}&deg;C) without invasive internal sensors in simulation (Raissi et al., 2019).",
         body_style
     ))
 

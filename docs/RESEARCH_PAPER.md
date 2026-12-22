@@ -17,7 +17,7 @@ This paper proposes an end-to-end, multi-modal diagnostic and closed-loop active
 3. **Multi-Rate Dual Unscented Kalman Filter (Dual-UKF)** jointly tracking State of Charge ($\text{SOC}_k \pm 3\sigma$) at 10 Hz and Equivalent Circuit Model parameters ($R_0, R_1, C_1, R_2, C_2$) at 0.5 Hz with guaranteed Joseph-form covariance positive definiteness; and
 4. **3D Axisymmetric Anisotropic Thermal Physics-Informed Neural Network (PINN)** enforcing coupled electrochemical heat generation and boundary Robin convection with analytical L'Hôpital regularization at $r \to 0$.
 
-A bidirectional quasi-resonant Zero-Voltage-Switching (ZVS) flyback converter shuttles up to 1.8 A from healthy donor cells to degraded cells at 93.0% efficiency. Under standardized automotive drive cycles (WLTP Class 3b, US06, and UDDS), the proposed system recovers **+27.7% to +64.7% usable pack energy**, extends runtime by over 19.4 minutes, reduces dissipated thermal waste by **-72.9%**, and provides confirmed lithium plating early warning **3.1 cycles prior to separator rupture with zero false alarms**.
+In this simulation-based proof of concept, a modeled bidirectional quasi-resonant Zero-Voltage-Switching (ZVS) flyback converter shuttles up to 1.8 A from healthy donor cells to degraded cells at 93.0% modeled efficiency. Under simulated automotive drive cycles (WLTP Class 3b and US06), active shuttling recovers **+27.7% (WLTP) to +338.9% (US06) usable pack energy**, reduces simulated balancing heat waste by **-78.7% (WLTP)**, and achieves **0.32% SOH MAE (5-fold CV, $R^2 = 0.9982$)** on 168 physical discharge cycles of the public NASA PCoE Cell B0005 dataset. Physical hardware validation is future work.
 
 ---
 

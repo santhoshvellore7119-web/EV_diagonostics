@@ -14,7 +14,7 @@ Features:
 - Table I: Comparative Analysis of State-of-the-Art Literature
 - Table II: System Specifications & Hardware Budgets
 - Table III: Dual-UKF State Estimation Accuracy
-- Table IV: Automotive Drive Cycle Benchmarks (WLTP, US06, UDDS)
+- Table IV: Automotive Drive Cycle Benchmarks (WLTP, US06)
 - Table V: Silent Lithium Plating Early Detection Modality Ablation
 - Table VI: MATLAB/Simulink Co-Simulation Parity & Sim-to-Real Transfer
 - Embedded Figures 1–15 (All multi-physics, MATLAB, and live UI views)
@@ -695,7 +695,7 @@ def build_ieee_access_pdf(output_pdf_path: str):
     if os.path.exists(f9_path):
         story.append(KeepTogether([
             Paragraph("<b>Feature 2: Operando SPMe Drive Cycle Dynamic Simulation</b>", h2_style),
-            Paragraph("Simulates dynamic automotive drive cycles (WLTP Class 3b, US06, UDDS), resolving solid lithium concentration gradients c<sub>s</sub>(r) and thermodynamic overpotentials.", body_style),
+            Paragraph("Simulates dynamic automotive drive cycles (WLTP Class 3b, US06), resolving solid lithium concentration gradients c<sub>s</sub>(r) and thermodynamic overpotentials.", body_style),
             Image(f9_path, width=440, height=185),
             Paragraph("<b>FIGURE 9.</b> <i>Running Workstation Interface: Operando SPMe Drive Cycle Simulator, Solid Diffusion Profiles, and Plating Margin Tracking.</i>", fig_cap_style)
         ]))
